@@ -1,5 +1,4 @@
-export const PORTFOLIO_ARCHIVE_URL =
-  "https://drive.google.com/drive/folders/1TySD6JnlQA3Agvcfw1M_ZvgyOcIXUFfs?usp=sharing";
+export const PORTFOLIO_SHELF_PATH = "/portfolio";
 
 export const CONTACT_URL = "https://www.openlink.co/gxcb";
 

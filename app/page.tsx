@@ -9,7 +9,7 @@ import { About } from "@/components/about/about";
 import { SocialConnect } from "@/components/about/social-connect";
 import { Footer } from "@/components/footer/footer";
 import { BackToTop } from "@/components/ui/back-to-top";
-import { getPortfolioCategories } from "@/lib/portfolio-data.server";
+import { getPortfolioCategories } from "@/lib/portfolios";
 
 export default function Home() {
   const portfolioCategories = getPortfolioCategories();

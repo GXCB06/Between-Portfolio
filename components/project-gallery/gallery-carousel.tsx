@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion, useMotionValue } from "framer-motion";
 import type { PortfolioItem } from "@/lib/portfolio-types";
 import { cn } from "@/lib/utils";
@@ -9,10 +10,12 @@ import { cn } from "@/lib/utils";
 const CARD_WIDTH = 277;
 const CARD_HEIGHT = 392;
 const CARD_GAP = 24;
-const CARD_STRIDE = CARD_WIDTH + CARD_GAP;
 const CARD_WIDTH_MOBILE = 200;
 const CARD_HEIGHT_MOBILE = 284;
 const SCROLL_SPEED = 0.55;
+const DESKTOP_QUERY = "(min-width: 768px)";
+/** A drag longer than this is a swipe, not a click on a card. */
+const CLICK_TOLERANCE = 6;
 
 interface InfiniteGalleryProps {
   items: PortfolioItem[];
@@ -25,11 +28,19 @@ interface InfiniteGalleryProps {
  */
 const GalleryCard = memo(function GalleryCard({
   item,
+  isDuplicate,
 }: {
   item: PortfolioItem;
+  /** Copies that only exist for the infinite loop are hidden from keyboards and screen readers. */
+  isDuplicate: boolean;
 }) {
   return (
-    <article
+    <Link
+      href={item.href}
+      draggable={false}
+      prefetch={false}
+      tabIndex={isDuplicate ? -1 : undefined}
+      aria-hidden={isDuplicate || undefined}
       className={cn(
         "gallery-card relative shrink-0 overflow-hidden rounded-[10px] bg-white",
         "shadow-[0_0_4px_rgba(0,0,0,0.25)]"
@@ -66,18 +77,17 @@ const GalleryCard = memo(function GalleryCard({
           loading="lazy"
         />
       </div>
-    </article>
+    </Link>
   );
 });
 
 export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
-  // containerWidth state — value not consumed; setter kept to trigger re-render on resize
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_containerWidth, setContainerWidth] = useState(1200);
+  const [isDesktop, setIsDesktop] = useState(true);
   const isPausedRef = useRef(false);
   const isDraggingRef = useRef(false);
+  const dragDistanceRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
   // Stabilize the tripled items array — only recalculate when items change
@@ -85,28 +95,16 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
     () => [...items, ...items, ...items],
     [items]
   );
-  const singleSetWidth = items.length * CARD_STRIDE;
+  const singleSetWidth =
+    items.length * ((isDesktop ? CARD_WIDTH : CARD_WIDTH_MOBILE) + CARD_GAP);
 
-  // Debounced resize handler
+  // Cards are narrower below the md breakpoint, so the loop length changes with it
   useEffect(() => {
-    let resizeTimer: ReturnType<typeof setTimeout>;
-    const measure = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (containerRef.current) {
-          setContainerWidth(containerRef.current.offsetWidth);
-        }
-      }, 100);
-    };
-    // Initial measure (immediate)
-    if (containerRef.current) {
-      setContainerWidth(containerRef.current.offsetWidth);
-    }
-    window.addEventListener("resize", measure, { passive: true });
-    return () => {
-      clearTimeout(resizeTimer);
-      window.removeEventListener("resize", measure);
-    };
+    const query = window.matchMedia(DESKTOP_QUERY);
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
   // Reset position on category change
@@ -154,6 +152,12 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
   const handlePause = useCallback(() => { isPausedRef.current = true; }, []);
   const handleResume = useCallback(() => { isPausedRef.current = false; }, []);
 
+  // Tabbing to an off-screen card makes the browser scroll the container; undo it on leave.
+  const handleBlur = useCallback(() => {
+    if (containerRef.current) containerRef.current.scrollLeft = 0;
+    isPausedRef.current = false;
+  }, []);
+
   if (items.length === 0) return null;
 
   return (
@@ -164,6 +168,15 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
       onMouseLeave={handleResume}
       onTouchStart={handlePause}
       onTouchEnd={handleResume}
+      onFocus={handlePause}
+      onBlur={handleBlur}
+      onPointerDownCapture={() => { dragDistanceRef.current = 0; }}
+      onClickCapture={(event) => {
+        if (dragDistanceRef.current > CLICK_TOLERANCE) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
     >
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-white via-white/80 to-transparent md:w-20" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white via-white/80 to-transparent md:w-20" />
@@ -177,6 +190,12 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
           isDraggingRef.current = true;
           isPausedRef.current = true;
         }}
+        onDrag={(_, info) => {
+          dragDistanceRef.current = Math.max(
+            dragDistanceRef.current,
+            Math.abs(info.offset.x)
+          );
+        }}
         onDragEnd={() => {
           x.set(normalizePosition(x.get()));
           isDraggingRef.current = false;
@@ -188,6 +207,7 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
           <GalleryCard
             key={`${categoryKey}-${item.id}-${index}`}
             item={item}
+            isDuplicate={Math.floor(index / items.length) !== 1}
           />
         ))}
       </motion.div>

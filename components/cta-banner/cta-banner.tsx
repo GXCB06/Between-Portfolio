@@ -8,7 +8,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import {
   CONTACT_URL,
   EXTERNAL_LINK_PROPS,
-  PORTFOLIO_ARCHIVE_URL,
+  PORTFOLIO_SHELF_PATH,
 } from "@/lib/links";
 
 export function CtaBanner() {
@@ -37,8 +37,7 @@ export function CtaBanner() {
               Get In Touch
             </Link>
             <Link
-              href={PORTFOLIO_ARCHIVE_URL}
-              {...EXTERNAL_LINK_PROPS}
+              href={PORTFOLIO_SHELF_PATH}
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 "h-[31px] rounded-full px-4 text-[15px] font-normal"
