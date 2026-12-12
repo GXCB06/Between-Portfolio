@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { ZoomedPage, type ZoomPoint } from "@/components/portfolio-viewer/zoomed-page";
 import { EXTERNAL_LINK_PROPS, PORTFOLIO_SHELF_PATH } from "@/lib/links";
-import { pageHref, pageImage, type Portfolio } from "@/lib/portfolios";
+import { pageAlt, type Portfolio } from "@/lib/portfolio-types";
 import { cn } from "@/lib/utils";
 
 /** Page images are only mounted this many pages either side of the current one. */
@@ -34,10 +34,18 @@ const ICON_BUTTON =
 interface PortfolioViewerProps {
   portfolio: Portfolio;
   initialPage: number;
+  /** Where the viewer lives; the page number is added to it as ?page=N. */
+  path: string;
+  back?: { href: string; label: string };
 }
 
-export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps) {
-  const { slug, title, pages } = portfolio;
+export function PortfolioViewer({
+  portfolio,
+  initialPage,
+  path,
+  back = { href: PORTFOLIO_SHELF_PATH, label: "All portfolios" },
+}: PortfolioViewerProps) {
+  const { title, pages } = portfolio;
   const count = pages.length;
 
   const [page, setPage] = useState(initialPage);
@@ -99,13 +107,13 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
   // Keep the URL shareable without adding history entries, so Back leaves the viewer.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const href = pageHref(slug, page);
+      const href = page > 1 ? `${path}?page=${page}` : path;
       if (window.location.pathname + window.location.search !== href) {
         window.history.replaceState(null, "", href);
       }
     }, 200);
     return () => clearTimeout(timer);
-  }, [page, slug]);
+  }, [page, path]);
 
   // Keep the current thumbnail in view without scrolling anything else.
   useEffect(() => {
@@ -169,11 +177,11 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
     <div ref={rootRef} className="flex h-dvh flex-col overflow-hidden bg-[#F2F2F2]">
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-black/5 bg-white px-2 sm:px-4">
         <Link
-          href={PORTFOLIO_SHELF_PATH}
+          href={back.href}
           className="flex h-11 items-center gap-2 rounded-full px-3 text-[14px] font-semibold text-black hover:bg-black/5"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">All portfolios</span>
+          <span className="sr-only sm:not-sr-only">{back.label}</span>
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-black sm:text-center">
           {title}
@@ -225,7 +233,7 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
                     )}
                   >
                     <Image
-                      src={pageImage(slug, number)}
+                      src={item.image}
                       alt=""
                       fill
                       sizes="80px"
@@ -266,8 +274,8 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
                       >
                         {isNear && (
                           <Image
-                            src={pageImage(slug, number)}
-                            alt={`${item.section}: ${item.title}`}
+                            src={item.image}
+                            alt={pageAlt(item)}
                             fill
                             sizes="(max-width: 767px) 100vw, 70vh"
                             priority={number === initialPage}
@@ -285,8 +293,8 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
 
             {zoomPoint && (
               <ZoomedPage
-                src={pageImage(slug, page)}
-                alt={`${current.section}: ${current.title}`}
+                src={current.image}
+                alt={pageAlt(current)}
                 point={zoomPoint}
                 onClose={() => setZoomPoint(null)}
               />
@@ -323,7 +331,7 @@ export function PortfolioViewer({ portfolio, initialPage }: PortfolioViewerProps
               </button>
             </div>
 
-            {current.links && (
+            {current.links && current.links.length > 0 && (
               <div className="flex w-full flex-wrap gap-2 md:w-auto">
                 {current.links.map((link) => (
                   <a

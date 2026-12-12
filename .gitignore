@@ -31,6 +31,10 @@ yarn-error.log*
 # env files
 .env*
 
+# Studio in local mode (STUDIO_LOCAL=1)
+/.data/
+/public/studio-uploads/
+
 # vercel
 .vercel
 

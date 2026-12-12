@@ -3,25 +3,33 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
-import { PORTFOLIOS, pageHref, pageImage } from "@/lib/portfolios";
+import { pageHref } from "@/lib/portfolio-types";
+import { getPortfolios } from "@/lib/portfolios";
 
 const title = `All portfolios | ${SITE_CONFIG.name}`;
 const description =
   "Browse every portfolio by Chawankorn Bouraphan, from high school to Chulalongkorn University.";
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/portfolio" },
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const [newest] = await getPortfolios();
+  return {
     title,
     description,
-    url: "/portfolio",
-    images: [{ url: pageImage(PORTFOLIOS[0].slug, 1), alt: `${PORTFOLIOS[0].title} cover` }],
-  },
-};
+    alternates: { canonical: "/portfolio" },
+    openGraph: {
+      title,
+      description,
+      url: "/portfolio",
+      ...(newest && {
+        images: [{ url: newest.pages[0].image, alt: `${newest.title} cover` }],
+      }),
+    },
+  };
+}
 
-export default function PortfolioShelfPage() {
+export default async function PortfolioShelfPage() {
+  const portfolios = await getPortfolios();
+
   return (
     <main
       id="main-content"
@@ -43,7 +51,7 @@ export default function PortfolioShelfPage() {
       </p>
 
       <ul className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 md:mt-14 lg:grid-cols-3">
-        {PORTFOLIOS.map((portfolio, index) => (
+        {portfolios.map((portfolio, index) => (
           <li key={portfolio.slug}>
             <Link
               href={pageHref(portfolio.slug, 1)}
@@ -51,7 +59,7 @@ export default function PortfolioShelfPage() {
             >
               <div className="relative aspect-[1414/2000] overflow-hidden rounded-[10px] bg-[#F5F5F5] shadow-[0_0_4px_rgba(0,0,0,0.25)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_14px_34px_rgba(0,0,0,0.16)]">
                 <Image
-                  src={pageImage(portfolio.slug, 1)}
+                  src={portfolio.pages[0].image}
                   alt=""
                   fill
                   sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 340px"
@@ -63,7 +71,8 @@ export default function PortfolioShelfPage() {
                 {portfolio.title}
               </h2>
               <p className="mt-1 text-[14px] font-medium text-[#666666]">
-                {portfolio.period} · {portfolio.pages.length} pages
+                {portfolio.period && `${portfolio.period} · `}
+                {portfolio.pages.length} {portfolio.pages.length === 1 ? "page" : "pages"}
               </p>
               <p className="mt-2 text-[15px] leading-[1.5] text-[#494949]">
                 {portfolio.description}

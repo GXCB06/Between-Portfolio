@@ -11,8 +11,8 @@ import { Footer } from "@/components/footer/footer";
 import { BackToTop } from "@/components/ui/back-to-top";
 import { getPortfolioCategories } from "@/lib/portfolios";
 
-export default function Home() {
-  const portfolioCategories = getPortfolioCategories();
+export default async function Home() {
+  const portfolioCategories = await getPortfolioCategories();
 
   return (
     <>

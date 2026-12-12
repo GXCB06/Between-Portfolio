@@ -1,4 +1,11 @@
 import type { NextConfig } from "next";
+import { getBlobHost } from "./lib/blob-host";
+
+/** Where Studio keeps uploaded pages; null until a Blob store is connected. */
+const blobHost = getBlobHost();
+
+// `next dev` needs eval for hot reloading; builds never allow it.
+const devScriptSrc = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
 const securityHeaders = [
   {
@@ -9,11 +16,11 @@ const securityHeaders = [
       // Next.js requires unsafe-inline for its runtime style injections
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       // Next.js inline scripts + Vercel Analytics
-      "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
+      `script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com${devScriptSrc}`,
       // Fonts
       "font-src 'self' https://fonts.gstatic.com",
-      // Images: self, data URIs (Next.js placeholders), and Vercel image CDN
-      "img-src 'self' data: blob: https://between-portfolio.vercel.app",
+      // Images: self, data URIs (Next.js placeholders), Vercel image CDN, and Studio uploads
+      `img-src 'self' data: blob: https://between-portfolio.vercel.app${blobHost ? ` https://${blobHost}` : ""}`,
       // Connect: Vercel Analytics reporting endpoint
       "connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com",
       // No frames, objects, or base-uri overrides
@@ -56,6 +63,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@electric-sql/pglite"],
   eslint: {
     // Re-enabled: lint errors must be fixed before building
     ignoreDuringBuilds: false,
@@ -65,6 +73,9 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: blobHost
+      ? [{ protocol: "https", hostname: blobHost, pathname: "/portfolios/**", search: "" }]
+      : [],
   },
   async headers() {
     return [

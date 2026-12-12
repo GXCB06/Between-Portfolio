@@ -13,6 +13,7 @@ const CARD_GAP = 24;
 const CARD_WIDTH_MOBILE = 200;
 const CARD_HEIGHT_MOBILE = 284;
 const SCROLL_SPEED = 0.55;
+const WIDEST_SCREEN = 2600;
 const DESKTOP_QUERY = "(min-width: 768px)";
 /** A drag longer than this is a swipe, not a click on a card. */
 const CLICK_TOLERANCE = 6;
@@ -90,11 +91,13 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
   const dragDistanceRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
-  // Stabilize the tripled items array — only recalculate when items change
-  const loopItems = useMemo(
-    () => [...items, ...items, ...items],
-    [items]
-  );
+  // Three copies make the loop seamless; short portfolios need more to fill a wide screen
+  const loopItems = useMemo(() => {
+    if (items.length === 0) return [];
+    const shortestSet = items.length * (CARD_WIDTH_MOBILE + CARD_GAP);
+    const copies = Math.max(3, 2 + Math.ceil(WIDEST_SCREEN / shortestSet));
+    return Array.from({ length: copies }, () => items).flat();
+  }, [items]);
   const singleSetWidth =
     items.length * ((isDesktop ? CARD_WIDTH : CARD_WIDTH_MOBILE) + CARD_GAP);
 

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, type PointerEvent } from "react";
 import Image from "next/image";
-import { PAGE_HEIGHT, PAGE_WIDTH } from "@/lib/portfolios";
+import { PAGE_HEIGHT, PAGE_WIDTH } from "@/lib/portfolio-types";
 
 /** Point on the page (0–1 on each axis) to centre when zooming in. */
 export interface ZoomPoint {
