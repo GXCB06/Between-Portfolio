@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { signInAction, signOutAction } from "@/app/studio/actions";
 import { NewPortfolio } from "@/components/studio/new-portfolio";
 import { PortfolioList } from "@/components/studio/portfolio-list";
 import { ErrorMessage } from "@/components/studio/ui";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getMissingSetup, getOwner } from "@/lib/studio/access";
 import { listStudioPortfolios } from "@/lib/studio/store";
 
@@ -31,7 +32,15 @@ export default async function StudioPage({ searchParams }: StudioPageProps) {
         <h1 className="text-[32px] font-bold leading-tight tracking-[-0.01em] text-black md:text-[40px]">
           พอร์ตของฉัน
         </h1>
-        <NewPortfolio />
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/studio/questions"
+            className={buttonVariants({ variant: "secondary", size: "lg" })}
+          >
+            คำถามที่เข้ามา
+          </Link>
+          <NewPortfolio />
+        </div>
       </div>
 
       <div className="mt-8">

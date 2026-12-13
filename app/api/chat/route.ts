@@ -1,6 +1,8 @@
 import { GoogleGenAI, type Interactions } from "@google/genai";
+import { after } from "next/server";
 import { z } from "zod";
 import { takeQuestion } from "@/lib/chat/limits";
+import { saveQuestion } from "@/lib/chat/question-log";
 import { buildKnowledge, parseCards, SHOW_CARDS_TOOL } from "@/lib/chat/prompt";
 import {
   ANSWER_MAX,
@@ -9,6 +11,7 @@ import {
   type AnswerCards,
   type ChatError,
   type ChatEvent,
+  type QuestionOutcome,
 } from "@/lib/chat/types";
 import { getPortfoliosWithNotes } from "@/lib/portfolios";
 
@@ -72,6 +75,10 @@ export async function POST(request: Request) {
     ? `Earlier in this chat:\n${earlier.join("\n")}\n\nThe visitor's new question:\n${question}`
     : question;
 
+  let outcome: QuestionOutcome = "unfinished";
+  // Runs once the answer has been sent, or the visitor has left.
+  after(() => saveQuestion(question, outcome));
+
   const encoder = new TextEncoder();
   const abort = new AbortController();
   const stream = new ReadableStream<Uint8Array>({
@@ -79,11 +86,13 @@ export async function POST(request: Request) {
       const send = (event: ChatEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       try {
-        await answer(prompt, knowledge, send, abort.signal);
+        outcome = await answer(prompt, knowledge, send, abort.signal);
       } catch (error) {
         if (abort.signal.aborted) return;
         console.error("Chat answer failed:", error instanceof Error ? error.message : error);
-        send({ type: "error", error: toChatError(error) });
+        const reason = toChatError(error);
+        if (reason === "declined") outcome = "declined";
+        send({ type: "error", error: reason });
       }
       controller.close();
     },
@@ -125,13 +134,14 @@ async function answer(
   { system, cardsByRef }: ReturnType<typeof buildKnowledge>,
   send: (event: ChatEvent) => void,
   signal: AbortSignal
-) {
+): Promise<QuestionOutcome> {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const input: Interactions.Step[] = [
     { type: "user_input", content: [{ type: "text", text: prompt }] },
   ];
   let hasText = false;
   let cards: AnswerCards | null = null;
+  let missingInfo = false;
 
   // The cards normally come last, which ends the turn. The second round is for when the
   // model asks for them before it has written anything.
@@ -156,7 +166,9 @@ async function answer(
     });
 
     const calls = steps.filter((step) => step.type === "function_call");
-    if (calls.length > 0) cards = parseCards(calls[0].arguments, cardsByRef);
+    if (calls.length > 0) {
+      ({ cards, missingInfo } = parseCards(calls[0].arguments, cardsByRef));
+    }
     if (hasText || calls.length === 0) break;
 
     input.push(
@@ -170,9 +182,13 @@ async function answer(
     );
   }
 
-  if (!hasText) return send({ type: "error", error: "unavailable" });
+  if (!hasText) {
+    send({ type: "error", error: "unavailable" });
+    return "unfinished";
+  }
   if (cards) send({ type: "cards", cards });
   send({ type: "done" });
+  return missingInfo ? "missing" : "answered";
 }
 
 /** Passes the text on as it arrives and returns the finished steps, ready to send back. */

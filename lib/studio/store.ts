@@ -1,8 +1,9 @@
 import "server-only";
+import { QUESTION_KEEP_DAYS, type QuestionOutcome } from "@/lib/chat/types";
 import { SEED_PORTFOLIOS } from "@/lib/portfolio-seed";
 import type { Portfolio, PortfolioContent } from "@/lib/portfolio-types";
 import { connect, type Row, type Statement } from "@/lib/studio/db";
-import type { StudioPortfolio } from "@/lib/studio/types";
+import type { ChatQuestion, StudioPortfolio } from "@/lib/studio/types";
 
 const SCHEMA: Statement[] = [
   // Build workers and cold starts can get here at the same time.
@@ -20,6 +21,17 @@ const SCHEMA: Statement[] = [
   { text: "CREATE TABLE IF NOT EXISTS studio_flags (name text PRIMARY KEY)" },
   {
     text: "CREATE TABLE IF NOT EXISTS chat_usage (day date PRIMARY KEY, questions integer NOT NULL)",
+  },
+  {
+    text: `CREATE TABLE IF NOT EXISTS chat_questions (
+      id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      question text NOT NULL,
+      outcome text NOT NULL,
+      asked_at timestamptz NOT NULL DEFAULT now()
+    )`,
+  },
+  {
+    text: "CREATE INDEX IF NOT EXISTS chat_questions_asked_at ON chat_questions (asked_at)",
   },
   {
     // The flag keeps deleted portfolios from coming back on the next cold start.
@@ -143,13 +155,59 @@ export async function deletePortfolio(slug: string): Promise<void> {
   await query("DELETE FROM portfolios WHERE slug = $1", [slug]);
 }
 
-/** Adds one to today's chat questions and returns the total. Nothing else is stored. */
+/** Adds one to today's chat questions and returns the total. */
 export async function countChatQuestion(): Promise<number> {
   const [row] = await query(
     `INSERT INTO chat_usage (day, questions) VALUES (CURRENT_DATE, 1)
      ON CONFLICT (day) DO UPDATE SET questions = chat_usage.questions + 1 RETURNING questions`
   );
   return row.questions as number;
+}
+
+const EXPIRED = `asked_at < now() - interval '${QUESTION_KEEP_DAYS} days'`;
+
+export async function deleteExpiredQuestions(): Promise<void> {
+  await query(`DELETE FROM chat_questions WHERE ${EXPIRED}`);
+}
+
+export async function addQuestion(question: string, outcome: QuestionOutcome): Promise<void> {
+  await query(
+    `WITH expired AS (DELETE FROM chat_questions WHERE ${EXPIRED})
+     INSERT INTO chat_questions (question, outcome) VALUES ($1, $2)`,
+    [question, outcome]
+  );
+}
+
+/** Newest first. Without an outcome, every question. */
+export async function listQuestions(
+  outcome: QuestionOutcome | null,
+  limit: number,
+  offset: number
+): Promise<ChatQuestion[]> {
+  const rows = await query(
+    `SELECT id, question, outcome, asked_at FROM chat_questions
+     WHERE NOT (${EXPIRED}) AND ($1::text IS NULL OR outcome = $1)
+     ORDER BY asked_at DESC, id DESC LIMIT $2 OFFSET $3`,
+    [outcome, limit, offset]
+  );
+  return rows.map((row) => ({
+    id: row.id as number,
+    question: row.question as string,
+    outcome: row.outcome as QuestionOutcome,
+    askedAt: new Date(row.asked_at as string | Date).toISOString(),
+  }));
+}
+
+export async function countQuestions(): Promise<Partial<Record<QuestionOutcome, number>>> {
+  const rows = await query(
+    `SELECT outcome, count(*)::int AS total FROM chat_questions
+     WHERE NOT (${EXPIRED}) GROUP BY outcome`
+  );
+  return Object.fromEntries(rows.map((row) => [row.outcome, row.total]));
+}
+
+export async function deleteQuestion(id: number): Promise<void> {
+  await query("DELETE FROM chat_questions WHERE id = $1", [id]);
 }
 
 /** Swaps the portfolio with its neighbour on the shelf. */

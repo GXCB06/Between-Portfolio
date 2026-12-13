@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
@@ -10,7 +10,7 @@ import { getOwner } from "@/lib/studio/access";
 import { deleteAllImages, deleteUnusedImages, isAllowedImage } from "@/lib/studio/images";
 import { contentSchema, slugSchema } from "@/lib/studio/schema";
 import * as store from "@/lib/studio/store";
-import type { ActionResult, StudioPortfolio } from "@/lib/studio/types";
+import { RESERVED_SLUGS, type ActionResult, type StudioPortfolio } from "@/lib/studio/types";
 
 type PortfolioResult = ActionResult<{ portfolio: StudioPortfolio }>;
 
@@ -64,6 +64,7 @@ export async function createPortfolioAction(input: {
   const result = await asOwner(async () => {
     const slug = slugSchema.safeParse(input.slug);
     if (!slug.success) return fail("ลิงก์ใช้ได้เฉพาะ a-z ตัวเล็ก ตัวเลข และขีดกลาง");
+    if (RESERVED_SLUGS.includes(slug.data)) return fail("ลิงก์นี้ใช้ไม่ได้ ลองชื่ออื่น");
     const content = contentSchema.parse({
       title: input.title,
       period: input.period,
@@ -136,6 +137,14 @@ export async function deletePortfolioAction(slugInput: string): Promise<ActionRe
   });
   if (!result.ok) return result;
   redirect("/studio");
+}
+
+export async function deleteQuestionAction(id: number): Promise<ActionResult> {
+  return asOwner(async () => {
+    await store.deleteQuestion(z.int().parse(id));
+    revalidatePath("/studio/questions");
+    return { ok: true };
+  });
 }
 
 export async function movePortfolioAction(

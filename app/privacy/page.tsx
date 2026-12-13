@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QUESTION_KEEP_DAYS } from "@/lib/chat/types";
 
 export default function PrivacyPage() {
   return (
@@ -17,7 +18,8 @@ export default function PrivacyPage() {
           </h2>
           <p className="mt-3">
             This portfolio website (<strong>Between</strong>) is a personal
-            portfolio site. We do not collect any personal data directly. Any
+            portfolio site. Apart from the chat described below, we do not
+            collect any personal data directly. Any
             contact or interaction is handled through third-party platforms
             (e.g., openlink.co) that have their own privacy policies.
           </p>
@@ -30,7 +32,11 @@ export default function PrivacyPage() {
           <p className="mt-3">
             Questions you type in the chat, along with your last few questions
             and answers, are sent to Google&apos;s Gemini to write a reply. This
-            site doesn&apos;t save them. Google may keep them for a limited
+            site may save your question, when you asked it and whether it was
+            answered, so I can see what to add to my portfolio. It doesn&apos;t
+            save your IP address or the answer with it, and it hides email
+            addresses and long numbers. Saved questions are deleted after{" "}
+            {QUESTION_KEEP_DAYS} days. Google may keep them for a limited
             time to check for misuse. On Gemini&apos;s free plan, Google may
             also use them to improve its products, and people at Google may read
             them. Your IP address is kept in memory for a short time to limit

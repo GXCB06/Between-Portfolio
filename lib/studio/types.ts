@@ -1,3 +1,4 @@
+import type { QuestionOutcome } from "@/lib/chat/types";
 import type { PortfolioContent } from "@/lib/portfolio-types";
 
 /** draft: never published, or hidden. changed: live, with edits visitors can't see yet. */
@@ -13,10 +14,19 @@ export interface StudioPortfolio {
   updatedAt: string;
 }
 
+export interface ChatQuestion {
+  id: number;
+  question: string;
+  outcome: QuestionOutcome;
+  askedAt: string;
+}
+
 export type ActionResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: string };
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SLUG_MAX = 60;
+/** Studio pages of their own, at the same level as /studio/[slug]. */
+export const RESERVED_SLUGS = ["questions"];
 export const MAX_PAGES = 80;
 export const MAX_LINKS = 6;
 export const NOTES_MAX = 2000;

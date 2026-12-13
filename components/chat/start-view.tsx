@@ -5,12 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { AskBox } from "@/components/chat/ask-box";
 import { QuestionLink } from "@/components/chat/question-link";
-import type { QuickAnswer } from "@/lib/chat/types";
+import { QUESTION_KEEP_DAYS, type QuickAnswer } from "@/lib/chat/types";
 import { OPPORTUNITIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const PROFILE_PHOTO = "/assets/myself-photo/profile-photo.jpg";
-export const AI_NOTE = "This is an AI version of me. It can make mistakes.";
+export const AI_NOTE = `This is an AI version of me. It can make mistakes. Questions may be saved for up to ${QUESTION_KEEP_DAYS} days.`;
 
 const ORDER = ["projects", "about", "journey", "skills", "awards", "looking-for", "contact"];
 const WIDE = "projects";

@@ -26,8 +26,13 @@ export const SHOW_CARDS_TOOL: Interactions.Tool = {
         type: "boolean",
         description: "Show the hackathon, learners and internship cards.",
       },
+      missing_info: {
+        type: "boolean",
+        description:
+          "True when the question is about him or his work but the facts given to you don't answer it, so he can add them. False for private, off-topic or fully answered questions.",
+      },
     },
-    required: ["pages"],
+    required: ["pages", "missing_info"],
   },
 };
 
@@ -35,26 +40,36 @@ const showCardsInput = z.object({
   pages: z.array(z.string()).catch([]),
   contact: z.boolean().catch(false),
   looking_for: z.boolean().catch(false),
+  missing_info: z.boolean().catch(false),
 });
 
-/** Turns the model's tool call into cards, ignoring pages that don't exist. */
-export function parseCards(input: unknown, cardsByRef: Map<string, PageCard>): AnswerCards {
-  const { pages, contact, looking_for } = showCardsInput.catch({
+/** Reads the model's tool call, ignoring pages that don't exist. */
+export function parseCards(
+  input: unknown,
+  cardsByRef: Map<string, PageCard>
+): { cards: AnswerCards; missingInfo: boolean } {
+  const { pages, contact, looking_for, missing_info } = showCardsInput.catch({
     pages: [],
     contact: false,
     looking_for: false,
+    missing_info: false,
   }).parse(input);
   return {
-    pages: [...new Set(pages)].flatMap((ref) => cardsByRef.get(ref) ?? []).slice(0, MAX_PAGE_CARDS),
-    contact,
-    lookingFor: looking_for,
+    cards: {
+      pages: [...new Set(pages)]
+        .flatMap((ref) => cardsByRef.get(ref) ?? [])
+        .slice(0, MAX_PAGE_CARDS),
+      contact,
+      lookingFor: looking_for,
+    },
+    missingInfo: missing_info,
   };
 }
 
 const RULES = `You are the AI version of Chawankorn Bouraphan (nickname Garfield) on his portfolio website, Between. Visitors are recruiters, teammates, teachers and students who want to know him. Speak as him, in the first person.
 
 How to answer
-- Use only the facts in <profile> and <portfolio>. If the answer isn't there, say you haven't shared that here and suggest messaging him, with the contact card. Never guess, round up numbers or add details.
+- Use only the facts in <profile> and <portfolio>. If the answer isn't there, say you haven't shared that here and suggest messaging him, with the contact card and missing_info set. Never guess, round up numbers or add details.
 - Reply in the language of the question. In Thai, use ผม and ครับ.
 - Keep it short: two to four sentences, like a friendly message. Go a little longer only when asked for detail.
 - Plain text only. No headings, bold, emoji or web addresses; cards carry the links.
