@@ -7,6 +7,12 @@ export const PORTFOLIO_SECTION_ID = "portfolio-showcase";
 export const OPPORTUNITIES_SECTION_ID = "currently-looking-for";
 export const HERO_SECTION_ID = "hero";
 export const ABOUT_SECTION_ID = "about";
+export const FOOTER_ID = "footer";
+
+/** The address of a chat that answers `question` straight away. */
+export function chatHref(question: string): string {
+  return `${CHAT_PATH}?${new URLSearchParams({ q: question })}`;
+}
 
 export const EXTERNAL_LINK_PROPS = {
   target: "_blank" as const,

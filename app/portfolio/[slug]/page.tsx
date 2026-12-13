@@ -52,6 +52,7 @@ export default async function PortfolioReaderPage({
       portfolio={portfolio}
       initialPage={parsePage(page, portfolio.pages.length)}
       path={pageHref(portfolio.slug, 1)}
+      canAsk
     />
   );
 }

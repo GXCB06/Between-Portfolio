@@ -5,13 +5,14 @@ import Link from "next/link";
 import { FOOTER_LINKS, SOCIAL_LINKS } from "@/lib/constants";
 import {
   EXTERNAL_LINK_PROPS,
+  FOOTER_ID,
   scrollToHero,
   scrollToPortfolioShowcase,
 } from "@/lib/links";
 
 export function Footer() {
   return (
-    <footer className="bg-[#111111] px-5 py-10 text-white sm:px-8 md:px-[80px] md:py-12 lg:px-[139px]">
+    <footer id={FOOTER_ID} className="bg-[#111111] px-5 py-10 text-white sm:px-8 md:px-[80px] md:py-12 lg:px-[139px]">
       <div className="mx-auto grid max-w-[1093px] gap-8 md:grid-cols-[1fr_auto_auto] md:gap-x-16 lg:gap-x-24">
         <div>
           <Link href="/" aria-label="Between home" className="inline-block">

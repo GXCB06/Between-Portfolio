@@ -12,7 +12,7 @@ import { AI_NOTE, PROFILE_PHOTO, StartView } from "@/components/chat/start-view"
 import { useAnswer } from "@/components/chat/use-answer";
 import { Button } from "@/components/ui/button";
 import { QUESTION_MAX, type ChatError, type QuickAnswer } from "@/lib/chat/types";
-import { CHAT_PATH } from "@/lib/links";
+import { CHAT_PATH, chatHref } from "@/lib/links";
 
 const ERRORS: Record<ChatError, string> = {
   busy: "That's a lot of questions at once. Please try again in a few minutes.",
@@ -30,7 +30,7 @@ export function Chat({ quickAnswers }: { quickAnswers: QuickAnswer[] }) {
 
   const ask = (next: string, focus: "input" | "question") => {
     nextFocus.current = focus;
-    window.history.pushState(null, "", `${CHAT_PATH}?${new URLSearchParams({ q: next })}`);
+    window.history.pushState(null, "", chatHref(next));
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 

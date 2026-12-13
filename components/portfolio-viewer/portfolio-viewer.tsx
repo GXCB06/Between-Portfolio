@@ -16,13 +16,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize,
+  MessageCircle,
   Minimize,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { ZoomedPage, type ZoomPoint } from "@/components/portfolio-viewer/zoomed-page";
-import { EXTERNAL_LINK_PROPS, PORTFOLIO_SHELF_PATH } from "@/lib/links";
-import { pageAlt, type Portfolio } from "@/lib/portfolio-types";
+import { chatHref, EXTERNAL_LINK_PROPS, PORTFOLIO_SHELF_PATH } from "@/lib/links";
+import { pageAlt, parsePage, type Portfolio } from "@/lib/portfolio-types";
 import { cn } from "@/lib/utils";
 
 /** Page images are only mounted this many pages either side of the current one. */
@@ -37,6 +38,8 @@ interface PortfolioViewerProps {
   /** Where the viewer lives; the page number is added to it as ?page=N. */
   path: string;
   back?: { href: string; label: string };
+  /** Offers to ask the chat about a page. Off for drafts, which the chat does not know. */
+  canAsk?: boolean;
 }
 
 export function PortfolioViewer({
@@ -44,6 +47,7 @@ export function PortfolioViewer({
   initialPage,
   path,
   back = { href: PORTFOLIO_SHELF_PATH, label: "All portfolios" },
+  canAsk = false,
 }: PortfolioViewerProps) {
   const { title, pages } = portfolio;
   const count = pages.length;
@@ -60,6 +64,7 @@ export function PortfolioViewer({
   const pageRef = useRef(initialPage);
 
   const current = pages[page - 1];
+  const links = current.links ?? [];
   const isZoomed = zoomPoint !== null;
 
   const scrollToPage = useCallback((target: number, behavior: ScrollBehavior) => {
@@ -78,6 +83,14 @@ export function PortfolioViewer({
     },
     [count, scrollToPage]
   );
+
+  // Back can restore this page as it was first opened, while the address has the page the
+  // visitor had turned to. Has to run before the effect below, which scrolls there.
+  useLayoutEffect(() => {
+    const address = new URLSearchParams(window.location.search).get("page") ?? undefined;
+    pageRef.current = parsePage(address, count);
+    setPage(pageRef.current);
+  }, [count]);
 
   // Open on the requested page, and stay on the same page when the viewer is resized.
   useLayoutEffect(() => {
@@ -331,9 +344,9 @@ export function PortfolioViewer({
               </button>
             </div>
 
-            {current.links && current.links.length > 0 && (
+            {(canAsk || links.length > 0) && (
               <div className="flex w-full flex-wrap gap-2 md:w-auto">
-                {current.links.map((link) => (
+                {links.map((link) => (
                   <a
                     key={link.href}
                     href={link.href}
@@ -345,6 +358,18 @@ export function PortfolioViewer({
                     <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 ))}
+                {canAsk && (
+                  <Link
+                    href={chatHref(`Tell me about "${current.title}" (page ${page} of ${title})`)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D1D1] bg-white px-4 text-[13px] font-semibold text-black hover:bg-[#F5F5F5]"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    {/* Short on phones, so it fits next to the links. */}
+                    <span>
+                      Ask<span className="max-sm:sr-only"> about this page</span>
+                    </span>
+                  </Link>
+                )}
               </div>
             )}
           </div>

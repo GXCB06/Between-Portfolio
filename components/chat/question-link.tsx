@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CHAT_PATH } from "@/lib/links";
+import { chatHref } from "@/lib/links";
 
 interface QuestionLinkProps {
   question: string;
@@ -12,7 +12,7 @@ interface QuestionLinkProps {
 export function QuestionLink({ question, onAsk, className, children }: QuestionLinkProps) {
   return (
     <a
-      href={`${CHAT_PATH}?${new URLSearchParams({ q: question })}`}
+      href={chatHref(question)}
       className={className}
       onClick={(event) => {
         if (!onAsk || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

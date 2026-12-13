@@ -8,6 +8,7 @@ import { CtaBanner } from "@/components/cta-banner/cta-banner";
 import { About } from "@/components/about/about";
 import { SocialConnect } from "@/components/about/social-connect";
 import { Footer } from "@/components/footer/footer";
+import { FloatingAsk } from "@/components/chat/floating-ask";
 import { BackToTop } from "@/components/ui/back-to-top";
 import { getPortfolioCategories } from "@/lib/portfolios";
 
@@ -30,6 +31,7 @@ export default async function Home() {
       <Footer />
       {/* Floating back-to-top button — appears after scrolling 400px */}
       <BackToTop />
+      <FloatingAsk />
     </>
   );
 }
