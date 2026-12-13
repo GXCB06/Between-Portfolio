@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI, type Interactions } from "@google/genai";
 import { z } from "zod";
 import { takeQuestion } from "@/lib/chat/limits";
 import { buildKnowledge, parseCards, SHOW_CARDS_TOOL } from "@/lib/chat/prompt";
@@ -14,7 +14,20 @@ import { getPortfoliosWithNotes } from "@/lib/portfolios";
 
 export const maxDuration = 60;
 
-const DEFAULT_MODEL = "claude-haiku-5-5";
+const DEFAULT_MODEL = "gemini-4-hydrogen";
+
+/** Google's codes for a question or answer its filters stopped. */
+const BLOCKED = new Set([
+  "safety",
+  "jailbreak",
+  "prohibited_content",
+  "blocklist",
+  "recitation",
+  "spii",
+  "language",
+  "content_blocked",
+]);
+const OVER_LIMIT = new Set(["rate_limit_exceeded", "quota_exceeded", "too_many_requests"]);
 
 const requestSchema = z.object({
   question: z.string().trim().min(1).max(QUESTION_MAX),
@@ -39,7 +52,7 @@ export async function POST(request: Request) {
 
   const body = requestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return refuse(400, "declined");
-  if (!process.env.ANTHROPIC_API_KEY) return refuse(503, "unavailable");
+  if (!process.env.GEMINI_API_KEY) return refuse(503, "unavailable");
 
   const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   let knowledge: ReturnType<typeof buildKnowledge>;
@@ -52,13 +65,12 @@ export async function POST(request: Request) {
   }
 
   const { question, history } = body.data;
-  const messages: Anthropic.MessageParam[] = [
-    ...history.flatMap((turn): Anthropic.MessageParam[] => [
-      { role: "user", content: turn.question },
-      { role: "assistant", content: turn.answer },
-    ]),
-    { role: "user", content: question },
-  ];
+  const earlier = history.map((turn) => `Visitor: ${turn.question}\nYou: ${turn.answer}`);
+  // Earlier turns come from the browser, so they go in as the visitor's text, not as the
+  // model's own words.
+  const prompt = earlier.length
+    ? `Earlier in this chat:\n${earlier.join("\n")}\n\nThe visitor's new question:\n${question}`
+    : question;
 
   const encoder = new TextEncoder();
   const abort = new AbortController();
@@ -67,14 +79,11 @@ export async function POST(request: Request) {
       const send = (event: ChatEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       try {
-        await answer(messages, knowledge, send, abort.signal);
+        await answer(prompt, knowledge, send, abort.signal);
       } catch (error) {
         if (abort.signal.aborted) return;
-        console.error("Chat answer failed", error);
-        send({
-          type: "error",
-          error: error instanceof Anthropic.RateLimitError ? "busy" : "unavailable",
-        });
+        console.error("Chat answer failed:", error instanceof Error ? error.message : error);
+        send({ type: "error", error: toChatError(error) });
       }
       controller.close();
     },
@@ -92,58 +101,122 @@ export async function POST(request: Request) {
   });
 }
 
+/** An error sent inside the stream, after the answer has started. */
+class StreamError extends Error {
+  constructor(readonly code = "unknown", message = "") {
+    super(`${code}: ${message}`);
+  }
+}
+
+function toChatError(error: unknown): ChatError {
+  if (error instanceof StreamError) {
+    if (BLOCKED.has(error.code)) return "declined";
+    return OVER_LIMIT.has(error.code) ? "busy" : "unavailable";
+  }
+  // The package doesn't export the class it throws for a failed request.
+  const { status, body } = error as { status?: unknown; body?: unknown };
+  if (status === 429) return "busy";
+  const code = typeof body === "string" ? /"code":\s*"(\w+)"/.exec(body)?.[1] : undefined;
+  return code && BLOCKED.has(code) ? "declined" : "unavailable";
+}
+
 async function answer(
-  messages: Anthropic.MessageParam[],
+  prompt: string,
   { system, cardsByRef }: ReturnType<typeof buildKnowledge>,
   send: (event: ChatEvent) => void,
   signal: AbortSignal
 ) {
-  const client = new Anthropic({ maxRetries: 1, timeout: 45_000 });
+  const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const input: Interactions.Step[] = [
+    { type: "user_input", content: [{ type: "text", text: prompt }] },
+  ];
   let hasText = false;
   let cards: AnswerCards | null = null;
 
   // The cards normally come last, which ends the turn. The second round is for when the
   // model asks for them before it has written anything.
   for (let round = 0; round < 2; round++) {
-    const stream = client.messages.stream(
+    const stream = await client.interactions.create(
       {
         model: process.env.CHAT_MODEL || DEFAULT_MODEL,
+        system_instruction: system,
         // Thinking counts too, so this is well above the length of an answer.
-        max_tokens: 3000,
-        output_config: { effort: "low" },
-        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        generation_config: { thinking_level: "low", max_output_tokens: 3000 },
         tools: [SHOW_CARDS_TOOL],
-        messages,
+        input,
+        // Google keeps conversations by default.
+        store: false,
+        stream: true,
       },
-      { signal }
+      { signal, maxRetries: 1, timeout: 45_000 }
     );
-    stream.on("text", (text) => {
+    const steps = await readSteps(stream, (text) => {
       hasText = hasText || text.trim() !== "";
       send({ type: "text", text });
     });
-    const message = await stream.finalMessage();
 
-    if (message.stop_reason === "refusal") return send({ type: "error", error: "declined" });
+    const calls = steps.filter((step) => step.type === "function_call");
+    if (calls.length > 0) cards = parseCards(calls[0].arguments, cardsByRef);
+    if (hasText || calls.length === 0) break;
 
-    const calls = message.content.filter((block) => block.type === "tool_use");
-    if (calls.length > 0) cards = parseCards(calls[0].input, cardsByRef);
-    if (hasText || message.stop_reason !== "tool_use") break;
-
-    messages = [
-      ...messages,
-      { role: "assistant", content: message.content },
-      {
-        role: "user",
-        content: calls.map((call) => ({
-          type: "tool_result",
-          tool_use_id: call.id,
-          content: "Cards are shown. Now write the answer.",
-        })),
-      },
-    ];
+    input.push(
+      ...steps,
+      ...calls.map((call): Interactions.FunctionResultStep => ({
+        type: "function_result",
+        name: call.name,
+        call_id: call.id,
+        result: [{ type: "text", text: "Cards are shown. Now write the answer." }],
+      }))
+    );
   }
 
   if (!hasText) return send({ type: "error", error: "unavailable" });
   if (cards) send({ type: "cards", cards });
   send({ type: "done" });
+}
+
+/** Passes the text on as it arrives and returns the finished steps, ready to send back. */
+async function readSteps(
+  stream: AsyncIterable<Interactions.InteractionSSEEvent>,
+  onText: (text: string) => void
+): Promise<Interactions.Step[]> {
+  const steps: Interactions.Step[] = [];
+  const callArguments: string[] = [];
+  let finished = false;
+
+  for await (const event of stream) {
+    if (event.event_type === "error") {
+      throw new StreamError(event.error?.code, event.error?.message);
+    } else if (event.event_type === "step.start") {
+      steps[event.index] = event.step;
+    } else if (event.event_type === "step.delta") {
+      const { delta, index } = event;
+      const step = steps[index];
+      if (delta.type === "text") {
+        onText(delta.text);
+      } else if (delta.type === "thought_signature" && step?.type === "thought") {
+        step.signature = (step.signature ?? "") + (delta.signature ?? "");
+      } else if (delta.type === "arguments_delta") {
+        callArguments[index] = (callArguments[index] ?? "") + (delta.arguments ?? "");
+      }
+    } else if (event.event_type === "interaction.completed") {
+      finished = true;
+    }
+  }
+  if (!finished) throw new StreamError("cut_off", "The stream ended early");
+
+  callArguments.forEach((json, index) => {
+    const step = steps[index];
+    if (step?.type === "function_call") step.arguments = parseArguments(json);
+  });
+  return steps.filter(Boolean);
+}
+
+/** A broken tool call only costs the cards, not the answer. */
+function parseArguments(json: string): Record<string, unknown> {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return {};
+  }
 }
