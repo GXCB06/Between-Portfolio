@@ -29,17 +29,29 @@ export default function PrivacyPage() {
           </h2>
           <p className="mt-3">
             Questions you type in the chat, along with your last few questions
-            and answers, are sent to Anthropic&apos;s Claude to write a reply.
-            This site doesn&apos;t save them. Your IP address is kept in memory
-            for a short time to limit how many questions one visitor can send.
-            Please don&apos;t type private information. See{" "}
+            and answers, are sent to Google&apos;s Gemini to write a reply. This
+            site doesn&apos;t save them. Google may keep them for a limited
+            time to check for misuse. On Gemini&apos;s free plan, Google may
+            also use them to improve its products, and people at Google may read
+            them. Your IP address is kept in memory for a short time to limit
+            how many questions one visitor can send. Please don&apos;t type
+            private information. See the{" "}
             <a
-              href="https://www.anthropic.com/legal/privacy"
+              href="https://ai.google.dev/gemini-api/terms"
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:text-black"
             >
-              Anthropic&apos;s Privacy Policy
+              Gemini API terms
+            </a>{" "}
+            and{" "}
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-black"
+            >
+              Google&apos;s Privacy Policy
             </a>
             .
           </p>

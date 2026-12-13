@@ -1,5 +1,5 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
+import type { Interactions } from "@google/genai";
 import { z } from "zod";
 import { toPageCard } from "@/lib/chat/quick-answers";
 import type { AnswerCards, PageCard } from "@/lib/chat/types";
@@ -8,11 +8,12 @@ import type { Portfolio } from "@/lib/portfolio-types";
 
 const MAX_PAGE_CARDS = 6;
 
-export const SHOW_CARDS_TOOL: Anthropic.Tool = {
+export const SHOW_CARDS_TOOL: Interactions.Tool = {
+  type: "function",
   name: "show_cards",
   description:
     "Shows cards under your answer. Call it once, after writing the answer, when a portfolio page backs up what you said or the visitor should get in touch. It returns nothing you need to read.",
-  input_schema: {
+  parameters: {
     type: "object",
     properties: {
       pages: {

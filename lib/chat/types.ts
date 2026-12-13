@@ -21,7 +21,7 @@ export interface QuickAnswer {
   cards: AnswerCards;
 }
 
-/** busy: over a limit. unavailable: no key, or Claude can't be reached. declined: not answered. */
+/** busy: over a limit. unavailable: no key, or the AI can't be reached. declined: not answered. */
 export type ChatError = "busy" | "unavailable" | "declined";
 
 /** The answer arrives as one of these per line. */
