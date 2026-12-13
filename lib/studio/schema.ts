@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_LINKS, MAX_PAGES, SLUG_MAX, SLUG_PATTERN } from "@/lib/studio/types";
+import { MAX_LINKS, MAX_PAGES, NOTES_MAX, SLUG_MAX, SLUG_PATTERN } from "@/lib/studio/types";
 
 const text = (max: number) =>
   z.string().trim().max(max, `มีข้อความที่ยาวเกิน ${max} ตัวอักษร`);
@@ -25,6 +25,7 @@ const pageSchema = z.object({
   section: text(80),
   links: z.array(linkSchema).max(MAX_LINKS).optional(),
   featured: z.number().positive().optional(),
+  notes: text(NOTES_MAX).optional(),
 });
 
 export const contentSchema = z.object({

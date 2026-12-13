@@ -1,3 +1,4 @@
+import { PAGE_NOTES } from "@/lib/chat/page-notes";
 import type { Portfolio, PortfolioPage } from "@/lib/portfolio-types";
 
 /**
@@ -173,11 +174,13 @@ export const SEED_PORTFOLIOS: Portfolio[] = BOOKS.map((book) => ({
   pages: book.pages.map((page, index) => {
     const number = index + 1;
     const rank = HIGHLIGHTS.findIndex(([slug, n]) => slug === book.slug && n === number);
+    const id = `${book.slug}-${number}`;
     return {
-      id: `${book.slug}-${number}`,
+      id,
       image: `/portfolios/${book.slug}/${String(number).padStart(2, "0")}.webp`,
       ...page,
       ...(rank >= 0 && { featured: rank + 1 }),
+      ...(PAGE_NOTES[id] && { notes: PAGE_NOTES[id] }),
     };
   }),
 }));

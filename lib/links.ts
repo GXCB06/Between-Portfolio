@@ -1,4 +1,5 @@
 export const PORTFOLIO_SHELF_PATH = "/portfolio";
+export const CHAT_PATH = "/chat";
 
 export const CONTACT_URL = "https://www.openlink.co/gxcb";
 

@@ -7,7 +7,7 @@ import { Dialog, ErrorMessage, Field, ICON_BUTTON, INPUT } from "@/components/st
 import { uploadImage } from "@/components/studio/upload";
 import { Button } from "@/components/ui/button";
 import type { PageLink, PortfolioPage } from "@/lib/portfolio-types";
-import { MAX_LINKS } from "@/lib/studio/types";
+import { MAX_LINKS, NOTES_MAX } from "@/lib/studio/types";
 
 interface PageDialogProps {
   slug: string;
@@ -134,6 +134,16 @@ export function PageDialog({
               <option key={section} value={section} />
             ))}
           </datalist>
+
+          <Field label="เนื้อหาหน้านี้ (ให้ AI ใช้ตอบในแชท)">
+            <textarea
+              className={`${INPUT} h-32 resize-y py-2.5 leading-[1.5]`}
+              value={page.notes ?? ""}
+              onChange={(event) => onChange({ notes: event.target.value })}
+              placeholder="ทำอะไร เมื่อไร รับหน้าที่อะไร ได้เรียนรู้อะไร ไม่ต้องใส่ข้อมูลส่วนตัว"
+              maxLength={NOTES_MAX}
+            />
+          </Field>
 
           <label className="flex cursor-pointer items-center gap-3 py-1 text-[15px] font-medium text-black">
             <input

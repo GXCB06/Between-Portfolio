@@ -19,5 +19,6 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SLUG_MAX = 60;
 export const MAX_PAGES = 80;
 export const MAX_LINKS = 6;
+export const NOTES_MAX = 2000;
 /** Vercel rejects request bodies over 4.5 MB. */
 export const MAX_UPLOAD_BYTES = 4_000_000;

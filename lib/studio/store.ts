@@ -19,6 +19,9 @@ const SCHEMA: Statement[] = [
   },
   { text: "CREATE TABLE IF NOT EXISTS studio_flags (name text PRIMARY KEY)" },
   {
+    text: "CREATE TABLE IF NOT EXISTS chat_usage (day date PRIMARY KEY, questions integer NOT NULL)",
+  },
+  {
     // The flag keeps deleted portfolios from coming back on the next cold start.
     text: `WITH first_run AS (
         INSERT INTO studio_flags (name) VALUES ('seeded') ON CONFLICT DO NOTHING RETURNING name
@@ -138,6 +141,15 @@ export async function unpublish(slug: string): Promise<StudioPortfolio | null> {
 
 export async function deletePortfolio(slug: string): Promise<void> {
   await query("DELETE FROM portfolios WHERE slug = $1", [slug]);
+}
+
+/** Adds one to today's chat questions and returns the total. Nothing else is stored. */
+export async function countChatQuestion(): Promise<number> {
+  const [row] = await query(
+    `INSERT INTO chat_usage (day, questions) VALUES (CURRENT_DATE, 1)
+     ON CONFLICT (day) DO UPDATE SET questions = chat_usage.questions + 1 RETURNING questions`
+  );
+  return row.questions as number;
 }
 
 /** Swaps the portfolio with its neighbour on the shelf. */

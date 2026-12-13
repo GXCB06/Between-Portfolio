@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/lib/constants";
-import { PORTFOLIO_SHELF_PATH } from "@/lib/links";
+import { CHAT_PATH, PORTFOLIO_SHELF_PATH } from "@/lib/links";
 import { pageHref } from "@/lib/portfolio-types";
 import { getPortfolios } from "@/lib/portfolios";
 
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 1,
     },
-    ...[PORTFOLIO_SHELF_PATH, ...portfolios.map(({ slug }) => pageHref(slug, 1))].map(
+    ...[CHAT_PATH, PORTFOLIO_SHELF_PATH, ...portfolios.map(({ slug }) => pageHref(slug, 1))].map(
       (path) => ({
         url: `${SITE_CONFIG.url}${path}`,
         lastModified: new Date(),

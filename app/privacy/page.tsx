@@ -25,7 +25,29 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-[22px] font-semibold text-black">
-            2. Analytics
+            2. Chat
+          </h2>
+          <p className="mt-3">
+            Questions you type in the chat, along with your last few questions
+            and answers, are sent to Anthropic&apos;s Claude to write a reply.
+            This site doesn&apos;t save them. Your IP address is kept in memory
+            for a short time to limit how many questions one visitor can send.
+            Please don&apos;t type private information. See{" "}
+            <a
+              href="https://www.anthropic.com/legal/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-black"
+            >
+              Anthropic&apos;s Privacy Policy
+            </a>
+            .
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-[22px] font-semibold text-black">
+            3. Analytics
           </h2>
           <p className="mt-3">
             We use Vercel Analytics to collect anonymous, aggregated usage data
@@ -44,14 +66,14 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-[22px] font-semibold text-black">3. Cookies</h2>
+          <h2 className="text-[22px] font-semibold text-black">4. Cookies</h2>
           <p className="mt-3">
             This site does not use any tracking cookies or advertising cookies.
           </p>
         </section>
 
         <section>
-          <h2 className="text-[22px] font-semibold text-black">4. Contact</h2>
+          <h2 className="text-[22px] font-semibold text-black">5. Contact</h2>
           <p className="mt-3">
             For any questions regarding this privacy policy, please reach out
             via{" "}

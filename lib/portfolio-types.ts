@@ -16,6 +16,8 @@ export interface PortfolioPage {
   links?: PageLink[];
   /** Set when the page appears in the homepage "Portfolio" tab, which is sorted by this number. */
   featured?: number;
+  /** What the page says, for the chat to answer from. Never sent to the browser. */
+  notes?: string;
 }
 
 /** Everything about a portfolio that can be edited in Studio. */

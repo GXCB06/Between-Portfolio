@@ -25,7 +25,8 @@ body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  /* Not hidden: with html hidden too, that turns body into a scroll box and breaks sticky. */
+  overflow-x: clip;
 }
 
 ::selection {

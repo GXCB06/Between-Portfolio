@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { PAGE_NOTES } from "@/lib/chat/page-notes";
 import { SEED_PORTFOLIOS } from "@/lib/portfolio-seed";
 import {
   pageHref,
@@ -19,13 +20,25 @@ const readPublished = unstable_cache(listPublished, ["published-portfolios"], {
 });
 
 /**
- * Every published portfolio, newest first.
+ * Every published portfolio, newest first, with the notes the chat answers from.
  * A database error is thrown rather than hidden behind the built-in portfolios: those
  * could bring back a book that has since been hidden.
  */
-export async function getPortfolios(): Promise<Portfolio[]> {
+export async function getPortfoliosWithNotes(): Promise<Portfolio[]> {
   const portfolios = hasDatabase() ? await readPublished() : SEED_PORTFOLIOS;
-  return portfolios.map(withPageTitles);
+  return portfolios.map(withPageTitles).map((portfolio) => ({
+    ...portfolio,
+    // Built-in pages saved to the database before notes existed don't have them yet.
+    pages: portfolio.pages.map((page) => ({ ...page, notes: page.notes ?? PAGE_NOTES[page.id] })),
+  }));
+}
+
+/** The same portfolios for pages that end up in the browser. */
+export async function getPortfolios(): Promise<Portfolio[]> {
+  return (await getPortfoliosWithNotes()).map((portfolio) => ({
+    ...portfolio,
+    pages: portfolio.pages.map((page) => ({ ...page, notes: undefined })),
+  }));
 }
 
 export async function getPortfolio(slug: string): Promise<Portfolio | undefined> {
