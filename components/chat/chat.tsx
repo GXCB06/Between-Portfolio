@@ -152,7 +152,7 @@ function AnswerView({ question, quickAnswers, onAsk }: AnswerViewProps) {
         <div aria-live="polite" aria-busy={isWriting} className="sm:pt-2.5">
           {text && (
             <p className="whitespace-pre-line text-[17px] leading-[1.65] text-black [overflow-wrap:anywhere]">
-              {text}
+              <FadingWords text={text} />
             </p>
           )}
           {isWriting && !text && <ThinkingDots />}
@@ -177,11 +177,24 @@ function AnswerView({ question, quickAnswers, onAsk }: AnswerViewProps) {
         {suggestions.length > 0 && (
           <section className="chat-reveal mt-10">
             <h2 className="text-[13px] font-semibold text-[#666666]">You could also ask</h2>
-            <QuestionList questions={suggestions} onAsk={onAsk} className="mt-1" />
+            <QuestionList questions={suggestions} onAsk={onAsk} className="chat-stagger mt-1" />
           </section>
         )}
       </div>
     </div>
+  );
+}
+
+/** Each word fades in as it is written. Words keep their place, so only new ones move. */
+function FadingWords({ text }: { text: string }) {
+  return text.split(/(\s+)/).map((part, index) =>
+    part.trim() ? (
+      <span key={index} className="chat-word">
+        {part}
+      </span>
+    ) : (
+      part
+    )
   );
 }
 

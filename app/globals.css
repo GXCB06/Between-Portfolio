@@ -90,6 +90,56 @@ body {
   animation: chat-pop 360ms ease-out both;
 }
 
+/* The photo says hello with a small bounce */
+@keyframes chat-hello {
+  from { opacity: 0; transform: scale(0.5) rotate(-12deg); }
+  55%  { opacity: 1; transform: scale(1.08) rotate(4deg); }
+  78%  { transform: scale(0.98) rotate(-1deg); }
+}
+
+.chat-hello {
+  animation: chat-hello 750ms ease-out both;
+}
+
+/* Words of an answer fade in as they are written */
+@keyframes chat-word {
+  from { opacity: 0; }
+}
+
+.chat-word {
+  animation: chat-word 400ms ease-out;
+}
+
+/* The arrow flies out of the send button and a new one takes its place */
+@keyframes chat-send {
+  from { transform: translateY(0); }
+  45%  { transform: translateY(-36px); }
+  46%  { transform: translateY(36px); }
+}
+
+.chat-send {
+  animation: chat-send 450ms ease-in-out;
+}
+
+/* Cards under an answer are dealt one by one; suggestions follow the same rhythm */
+@keyframes chat-deal {
+  from { opacity: 0; transform: translateY(28px) rotate(-3deg) scale(0.94); }
+}
+
+.chat-deal > li {
+  animation: chat-deal 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chat-stagger > li {
+  animation: chat-reveal 400ms ease-out both;
+}
+
+.chat-deal > li:nth-child(2),
+.chat-stagger > li:nth-child(2) { animation-delay: 90ms; }
+.chat-deal > li:nth-child(3),
+.chat-stagger > li:nth-child(3) { animation-delay: 180ms; }
+.chat-deal > li:nth-child(n + 4) { animation-delay: 270ms; }
+
 /* A soft ring spreads from the photo while an answer is on its way */
 @keyframes chat-ring {
   from { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 0 0 0 rgb(0 0 0 / 0.22); }

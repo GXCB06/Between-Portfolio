@@ -7,6 +7,7 @@ import { ChevronDown } from "lucide-react";
 import { AskBox } from "@/components/chat/ask-box";
 import { CHIP, QuestionChip } from "@/components/chat/question-chip";
 import { QuestionList } from "@/components/chat/question-link";
+import { useTypedExamples } from "@/components/chat/use-typed-examples";
 import { BackBar } from "@/components/ui/back-link";
 import { QUESTION_KEEP_DAYS, type QuickAnswer } from "@/lib/chat/types";
 import { CHAT_PATH } from "@/lib/links";
@@ -15,11 +16,17 @@ import { cn } from "@/lib/utils";
 export const PROFILE_PHOTO = "/assets/myself-photo/profile-photo.jpg";
 export const AI_NOTE = `This is an AI version of me. It can make mistakes. Questions may be saved for up to ${QUESTION_KEEP_DAYS} days.`;
 
+/** The entrance plays once per visit, not again on the way back from an answer. */
+let hasEntered = false;
+
 /**
- * Whether the page has already made its entrance. The static page plays it before this
- * code runs, and it shouldn't play again on the way back from an answer.
+ * When the static page started its entrance, if the visitor landed on this page. This
+ * code then draws the page anew and has to carry the entrance on from where it is.
  */
-let hasEntered = typeof window !== "undefined" && window.location.pathname === CHAT_PATH;
+const staticStart =
+  typeof window !== "undefined" && window.location.pathname === CHAT_PATH
+    ? (performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? performance.now())
+    : null;
 
 /** Kept while the visitor looks around, so Back finds the list as they left it. */
 let wasMoreOpen = false;
@@ -31,6 +38,9 @@ interface StartViewProps {
 
 export function StartView({ quickAnswers, onAsk }: StartViewProps) {
   const [isEntering] = useState(() => !onAsk || !hasEntered);
+  const [alreadyPlayed] = useState(() =>
+    onAsk && staticStart !== null ? Math.round(performance.now() - staticStart) : 0
+  );
   const [isMoreOpen, setIsMoreOpen] = useState(() => wasMoreOpen);
   const moreRef = useRef<HTMLElement>(null);
   const moreId = useId();
@@ -56,8 +66,10 @@ export function StartView({ quickAnswers, onAsk }: StartViewProps) {
   };
 
   /** Parts of the page come in one after the other. */
-  const enter = (step: number) =>
-    isEntering ? { className: "chat-enter", style: { animationDelay: `${step * 60}ms` } } : {};
+  const enter = (step: number, className = "chat-enter") =>
+    isEntering
+      ? { className, style: { animationDelay: `${step * 70 - alreadyPlayed}ms` } }
+      : {};
 
   return (
     <div className="min-h-dvh">
@@ -70,7 +82,7 @@ export function StartView({ quickAnswers, onAsk }: StartViewProps) {
         className="mx-auto max-w-[720px] px-5 pb-16 pt-[clamp(16px,9dvh,112px)] sm:px-8"
       >
         <div className="flex flex-col items-center text-center">
-          <div {...enter(0)}>
+          <div {...enter(0, "chat-hello")}>
             <Image
               src={PROFILE_PHOTO}
               alt="Chawankorn Bouraphan"
@@ -91,17 +103,17 @@ export function StartView({ quickAnswers, onAsk }: StartViewProps) {
         </div>
 
         <div {...enter(2)}>
-          <AskBox onAsk={onAsk} className="chat-box mt-7 w-full" />
+          <ExampleAskBox onAsk={onAsk} isEntering={isEntering} />
         </div>
 
         <h2 className="sr-only">Common questions</h2>
         <ul className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-2.5">
           {main.map((answer, index) => (
-            <li key={answer.key} {...enter(3 + index)}>
+            <li key={answer.key} {...enter(3 + index, "chat-pop")}>
               <QuestionChip answer={answer} onAsk={onAsk} size="lg" />
             </li>
           ))}
-          <li {...enter(3 + main.length)}>
+          <li {...enter(3 + main.length, "chat-pop")}>
             <button
               type="button"
               aria-expanded={isMoreOpen}
@@ -144,5 +156,23 @@ export function StartView({ quickAnswers, onAsk }: StartViewProps) {
         </section>
       </main>
     </div>
+  );
+}
+
+interface ExampleAskBoxProps {
+  onAsk?: (question: string) => void;
+  isEntering: boolean;
+}
+
+/** Its own component, so typing the examples doesn't redraw the whole page. */
+function ExampleAskBox({ onAsk, isEntering }: ExampleAskBoxProps) {
+  const { placeholder, stop } = useTypedExamples(isEntering);
+  return (
+    <AskBox
+      onAsk={onAsk}
+      placeholder={placeholder}
+      onFocus={stop}
+      className="chat-box mt-7 w-full"
+    />
   );
 }

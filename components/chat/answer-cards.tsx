@@ -13,7 +13,7 @@ export function AnswerCards({ pages, skills, lookingFor, contact }: Cards) {
     <div className="chat-reveal mt-8 space-y-8">
       {skills && <SkillSets />}
       {pages.length > 0 && (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+        <ul className="chat-deal grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
           {pages.map((page) => (
             <li key={page.href}>
               <Link href={page.href} className="group block rounded-[10px] outline-offset-4">
@@ -37,7 +37,7 @@ export function AnswerCards({ pages, skills, lookingFor, contact }: Cards) {
       )}
 
       {lookingFor && (
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="chat-deal grid gap-3 sm:grid-cols-3">
           {OPPORTUNITIES.map(({ id, title, tagline, description, tagBg, tagText }) => (
             <li key={id}>
               <Link
