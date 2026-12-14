@@ -6,6 +6,7 @@ import { saveQuestion } from "@/lib/chat/question-log";
 import { needsPaidPlan } from "@/lib/chat/regions";
 import { ANSWER_SCHEMA, buildKnowledge, readAnswer, readCards } from "@/lib/chat/prompt";
 import {
+  AI_ANSWERS,
   ANSWER_MAX,
   HISTORY_MAX,
   QUESTION_MAX,
@@ -47,6 +48,8 @@ const requestSchema = z.object({
 const refuse = (status: number, error: ChatError) => Response.json({ error }, { status });
 
 export async function POST(request: Request) {
+  if (!AI_ANSWERS) return refuse(503, "unavailable");
+
   // Other sites can't put this endpoint behind their own page.
   const origin = request.headers.get("origin");
   if (!origin || URL.parse(origin)?.host !== request.headers.get("host")) {

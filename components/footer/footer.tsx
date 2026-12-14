@@ -30,15 +30,15 @@ export function Footer() {
           </p>
         </div>
 
-        <nav aria-label="Footer navigation" className="md:pt-1">
-          <ul className="flex flex-col gap-9">
+        <nav aria-label="Footer navigation" className="-mt-2.5 md:pt-1">
+          <ul className="flex flex-col gap-4">
             {FOOTER_LINKS.map((link) => (
               <li key={link.label}>
                 {link.action === "external" && "href" in link ? (
                   <Link
                     href={link.href}
                     {...EXTERNAL_LINK_PROPS}
-                    className="text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
+                    className="inline-block py-2.5 text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
                   >
                     {link.label}
                   </Link>
@@ -46,7 +46,7 @@ export function Footer() {
                   <a
                     href="#hero"
                     onClick={(e) => { e.preventDefault(); scrollToHero(); }}
-                    className="text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
+                    className="inline-block py-2.5 text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
                   >
                     {link.label}
                   </a>
@@ -54,7 +54,7 @@ export function Footer() {
                   <a
                     href="#portfolio-showcase"
                     onClick={(e) => { e.preventDefault(); scrollToPortfolioShowcase(); }}
-                    className="text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
+                    className="inline-block py-2.5 text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
                   >
                     {link.label}
                   </a>
@@ -68,13 +68,13 @@ export function Footer() {
           <p className="text-[16px] font-semibold leading-[24px] text-white">
             Connect
           </p>
-          <ul className="mt-9 flex flex-col gap-9">
+          <ul className="mt-[26px] flex flex-col gap-4">
             {SOCIAL_LINKS.map((social) => (
               <li key={social.name}>
                 <Link
                   href={social.href}
                   {...EXTERNAL_LINK_PROPS}
-                  className="text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
+                  className="inline-block py-2.5 text-[16px] font-semibold leading-[24px] text-white transition-colors hover:text-white/80"
                 >
                   {social.name}
                 </Link>
@@ -87,10 +87,10 @@ export function Footer() {
       <div className="mx-auto mt-10 flex max-w-[1093px] flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-[14px] font-medium leading-[24px] text-[#A3A3A3] md:flex-row md:items-center">
         <p>&copy; Between {new Date().getFullYear()}. All rights reserved</p>
         <div className="flex gap-8">
-          <Link href="/privacy" className="hover:text-white/80">
+          <Link href="/privacy" className="inline-block py-2.5 hover:text-white/80">
             Privacy policy
           </Link>
-          <Link href="/terms" className="hover:text-white/80">
+          <Link href="/terms" className="inline-block py-2.5 hover:text-white/80">
             Terms
           </Link>
         </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioViewer } from "@/components/portfolio-viewer/portfolio-viewer";
+import { getPageQuestions } from "@/lib/chat/quick-answers";
 import { SITE_CONFIG } from "@/lib/constants";
 import { PAGE_HEIGHT, PAGE_WIDTH, pageHref, parsePage } from "@/lib/portfolio-types";
 import { getPortfolio } from "@/lib/portfolios";
@@ -52,7 +53,7 @@ export default async function PortfolioReaderPage({
       portfolio={portfolio}
       initialPage={parsePage(page, portfolio.pages.length)}
       path={pageHref(portfolio.slug, 1)}
-      canAsk
+      questions={getPageQuestions(portfolio)}
     />
   );
 }

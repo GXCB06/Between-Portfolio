@@ -143,7 +143,9 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
   );
 
   // Single RAF loop — drives the auto-scroll. No per-card JS transforms.
+  // People who prefer less motion swipe or tab through the cards instead.
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let lastTime = performance.now();
 
     const tick = (time: number) => {

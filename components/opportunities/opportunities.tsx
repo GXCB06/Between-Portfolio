@@ -13,7 +13,7 @@ export function Opportunities() {
       className="scroll-mt-28 bg-white px-4 py-16 md:py-20"
     >
       <FadeIn className="mx-auto max-w-[464px] text-center">
-        <p className="text-[18px] font-semibold leading-[25px] text-[#FE0D84] sm:text-[21px]">
+        <p className="text-[18px] font-semibold leading-[25px] text-[#D4006A] sm:text-[21px]">
           CURRENTLY
         </p>
         <h2
@@ -28,7 +28,7 @@ export function Opportunities() {
       </FadeIn>
 
       <FadeIn className="mx-auto mt-8 max-w-[1015px] rounded-[22px] bg-[rgba(238,238,238,0.38)] px-4 py-4 sm:mt-[38px] sm:px-[27px] sm:py-[19px]">
-        <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-stretch md:justify-center md:gap-[10px]">
+        <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:gap-[10px]">
           {OPPORTUNITIES.map((item) => (
             <OpportunityCard key={item.id} item={item} />
           ))}

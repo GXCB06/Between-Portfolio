@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { closestAnswer } from "@/lib/chat/match";
 import {
+  AI_ANSWERS,
   ANSWER_MAX,
   HISTORY_MAX,
   type AnswerCards,
@@ -12,7 +14,10 @@ export interface Answer {
   question: string;
   text: string;
   cards: AnswerCards | null;
-  status: "writing" | "done" | ChatError;
+  /** no_match: no prepared answer fits, and the AI is off. */
+  status: "writing" | "done" | "no_match" | ChatError;
+  /** The prepared question this answers, when the visitor put it in other words. */
+  closest?: QuickAnswer;
 }
 
 /**
@@ -40,12 +45,14 @@ export function useAnswer(question: string, quickAnswers: QuickAnswer[]) {
   const [live, setLive] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const quick = quickAnswers.find((item) => normalize(item.question) === normalize(question));
-  const ready = quick ? toAnswer(question, quick) : finished.get(question);
+  const exact = quickAnswers.find((item) => normalize(item.question) === normalize(question));
+  const quick = exact ?? (AI_ANSWERS ? undefined : closestAnswer(question, quickAnswers));
+  const isPrepared = quick !== undefined || !AI_ANSWERS;
+  const ready = isPrepared ? toAnswer(question, quick) : finished.get(question);
 
   useEffect(() => {
     if (!question) return;
-    if (quick) {
+    if (isPrepared) {
       // Remembered too, so a follow-up like "tell me more" has something to refer to.
       finished.delete(question);
       finished.set(question, toAnswer(question, quick));
@@ -90,7 +97,7 @@ export function useAnswer(question: string, quickAnswers: QuickAnswer[]) {
       });
 
     return () => abort.abort();
-  }, [question, quick, attempt]);
+  }, [question, quick, isPrepared, attempt]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
@@ -98,8 +105,16 @@ export function useAnswer(question: string, quickAnswers: QuickAnswer[]) {
   return { answer: live ?? (played.has(question) ? ready : undefined) ?? waiting, retry };
 }
 
-function toAnswer(question: string, { text, cards }: QuickAnswer): Answer {
-  return { question, text, cards, status: "done" };
+function toAnswer(question: string, quick: QuickAnswer | undefined): Answer {
+  if (!quick) return { question, text: "", cards: null, status: "no_match" };
+  const isExact = normalize(quick.question) === normalize(question);
+  return {
+    question,
+    text: quick.text,
+    cards: quick.cards,
+    status: "done",
+    closest: isExact ? undefined : quick,
+  };
 }
 
 /** Thinks for a moment, then hands over the text a few words at a time. */
@@ -128,11 +143,13 @@ const USUAL_SUGGESTIONS = ["projects", "work-with-me", "looking-for", "journey"]
 /** Prepared questions to ask next, leaving out what this visitor has already asked. */
 export function suggestQuestions(answer: Answer, quickAnswers: QuickAnswer[]): QuickAnswer[] {
   const isAnswered = ({ question }: QuickAnswer) =>
-    normalize(question) === normalize(answer.question) || finished.has(question);
+    normalize(question) === normalize(answer.question) ||
+    question === answer.closest?.question ||
+    finished.has(question);
 
-  const quick = quickAnswers.find(
-    ({ question }) => normalize(question) === normalize(answer.question)
-  );
+  const quick =
+    answer.closest ??
+    quickAnswers.find(({ question }) => normalize(question) === normalize(answer.question));
   const shown = new Set(answer.cards?.pages.map((page) => page.href));
   // The most specific questions come last in the list, so they are looked at first.
   const aboutSamePages = quickAnswers

@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import { BackLink } from "@/components/ui/back-link";
-import { QUESTION_KEEP_DAYS } from "@/lib/chat/types";
+import { AI_ANSWERS, QUESTION_KEEP_DAYS } from "@/lib/chat/types";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy policy",
+  description: "What this site does with your information, in the chat and everywhere else.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-[720px] px-4 py-20 md:py-28">
+    <main id="main-content" className="mx-auto max-w-[720px] px-4 py-20 md:py-28">
       <h1 className="text-[36px] font-bold leading-[1.1] tracking-[-0.02em] text-black md:text-[48px]">
         Privacy Policy
       </h1>
@@ -29,41 +37,54 @@ export default function PrivacyPage() {
           <h2 className="text-[22px] font-semibold text-black">
             2. Chat
           </h2>
-          <p className="mt-3">
-            Questions you type in the chat, along with your last few questions
-            and answers, are sent to Google&apos;s Gemini to write a reply. This
-            site may save your question, when you asked it and whether it was
-            answered, so I can see what to add to my portfolio. It doesn&apos;t
-            save your IP address or the answer with it, and it hides email
-            addresses and long numbers. Saved questions are deleted after{" "}
-            {QUESTION_KEEP_DAYS} days. Google may keep them for a limited
-            time to check for misuse. On Gemini&apos;s free plan, Google may
-            also use them to improve its products, and people at Google may read
-            them. Your IP address is kept in memory for a short time to limit
-            how many questions one visitor can send. Please don&apos;t type
-            private information. If you are in the European Economic Area, the
-            United Kingdom or Switzerland, which this site tells from your IP
-            address, typed questions are not sent to Gemini or saved. See
-            the{" "}
-            <a
-              href="https://ai.google.dev/gemini-api/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-black"
-            >
-              Gemini API terms
-            </a>{" "}
-            and{" "}
-            <a
-              href="https://policies.google.com/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-black"
-            >
-              Google&apos;s Privacy Policy
-            </a>
-            .
-          </p>
+          {AI_ANSWERS ? (
+            <p className="mt-3">
+              Questions you type in the chat, along with your last few questions
+              and answers, are sent to Google&apos;s Gemini to write a reply. This
+              site may save your question, when you asked it and whether it was
+              answered, so I can see what to add to my portfolio. It doesn&apos;t
+              save your IP address or the answer with it, and it hides email
+              addresses and long numbers. Saved questions are deleted after{" "}
+              {QUESTION_KEEP_DAYS} days. Google may keep them for a limited
+              time to check for misuse. On Gemini&apos;s free plan, Google may
+              also use them to improve its products, and people at Google may read
+              them. Your IP address is kept in memory for a short time to limit
+              how many questions one visitor can send. Please don&apos;t type
+              private information. If you are in the European Economic Area, the
+              United Kingdom or Switzerland, which this site tells from your IP
+              address, typed questions are not sent to Gemini or saved. See
+              the{" "}
+              <a
+                href="https://ai.google.dev/gemini-api/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-black"
+              >
+                Gemini API terms
+              </a>{" "}
+              and{" "}
+              <a
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-black"
+              >
+                Google&apos;s Privacy Policy
+              </a>
+              .
+            </p>
+          ) : (
+            <p className="mt-3">
+              The chat answers with text prepared from my portfolio. Your browser
+              picks the closest answer, so what you type is not sent to an AI or
+              added to a list of questions. Your question is part of the page&apos;s
+              address, which Vercel, the company that hosts this site, may keep in
+              its logs for a short time. Please don&apos;t type private information.
+              An earlier version of this chat used Google&apos;s Gemini and saved
+              the questions people typed. Those are deleted after{" "}
+              {QUESTION_KEEP_DAYS} days.
+            </p>
+          )}
         </section>
 
         <section>

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NAV_LINKS, type NavAction } from "@/lib/constants";
 import {
+  CHAT_PATH,
   CONTACT_URL,
   EXTERNAL_LINK_PROPS,
   PORTFOLIO_SECTION_ID,
@@ -31,8 +32,22 @@ const navActions: Record<NavAction, () => void> = {
   about: scrollToAbout,
 };
 
+const MOBILE_MENU_ID = "mobile-menu";
+
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMobileOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [mobileOpen]);
 
   const handleNavAction = (action: NavAction) => {
     navActions[action]();
@@ -59,7 +74,7 @@ export function Navbar() {
           {/* Brand */}
           <Link
             href="/"
-            className="shrink-0 text-[18px] font-bold leading-none tracking-[-0.01em] text-black sm:text-[20px]"
+            className="shrink-0 py-3 text-[18px] font-bold leading-none tracking-[-0.01em] text-black sm:text-[20px]"
             aria-label="Between home"
           >
             Between
@@ -75,12 +90,20 @@ export function Navbar() {
                     e.preventDefault();
                     handleNavAction(link.action);
                   }}
-                  className="text-[14px] font-semibold text-black transition-opacity hover:opacity-70 lg:text-[15px]"
+                  className="inline-block py-2.5 text-[14px] font-semibold text-black transition-opacity hover:opacity-70 lg:text-[15px]"
                 >
                   {link.label}
                 </a>
               </li>
             ))}
+            <li>
+              <Link
+                href={CHAT_PATH}
+                className="inline-block py-2.5 text-[14px] font-semibold text-black transition-opacity hover:opacity-70 lg:text-[15px]"
+              >
+                Chat
+              </Link>
+            </li>
           </ul>
 
           {/* Desktop CTA + Mobile hamburger */}
@@ -98,11 +121,13 @@ export function Navbar() {
 
             {/* Mobile hamburger */}
             <button
+              ref={toggleRef}
               type="button"
+              aria-controls={MOBILE_MENU_ID}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white md:hidden"
+              className="-mr-1 flex h-11 w-11 items-center justify-center rounded-full bg-black text-white md:hidden"
             >
               {mobileOpen ? (
                 <X className="h-4 w-4" strokeWidth={2.5} />
@@ -128,6 +153,7 @@ export function Navbar() {
             />
             <motion.div
               key="mobile-menu"
+              id={MOBILE_MENU_ID}
               className="fixed inset-x-4 top-[72px] z-40 overflow-hidden rounded-[24px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.16)]"
               initial={{ opacity: 0, y: -12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -149,6 +175,14 @@ export function Navbar() {
                     </a>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    href={CHAT_PATH}
+                    className="block w-full py-4 text-left text-[16px] font-semibold text-black"
+                  >
+                    Chat with me
+                  </Link>
+                </li>
               </ul>
               <div className="border-t border-[#F2F2F2] p-4">
                 <Link

@@ -42,7 +42,7 @@ export function SocialConnect() {
                 href={CONTACT_URL}
                 {...EXTERNAL_LINK_PROPS}
                 aria-label={social.name}
-                className="flex items-center justify-center transition-transform hover:scale-105"
+                className="flex h-11 w-11 items-center justify-center transition-transform hover:scale-105"
               >
                 <Image
                   src={social.src}
@@ -60,7 +60,7 @@ export function SocialConnect() {
               href={CONTACT_URL}
               {...EXTERNAL_LINK_PROPS}
               aria-label="Gmail"
-              className="flex h-[33px] w-[33px] items-center justify-center text-black transition-transform hover:scale-105"
+              className="flex h-11 w-11 items-center justify-center text-black transition-transform hover:scale-105"
             >
               <Mail className="h-[33px] w-[33px]" strokeWidth={1.5} aria-hidden="true" />
             </Link>

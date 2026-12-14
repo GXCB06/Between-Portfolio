@@ -7,6 +7,7 @@ export const PORTFOLIO_SECTION_ID = "portfolio-showcase";
 export const OPPORTUNITIES_SECTION_ID = "currently-looking-for";
 export const HERO_SECTION_ID = "hero";
 export const ABOUT_SECTION_ID = "about";
+export const CTA_SECTION_ID = "get-in-touch";
 export const FOOTER_ID = "footer";
 
 /** The address of a chat that answers `question` straight away. */

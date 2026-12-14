@@ -7,7 +7,7 @@ import { AnswerCards, ContactButton } from "@/components/chat/answer-cards";
 import { AskBox } from "@/components/chat/ask-box";
 import { QuestionChip } from "@/components/chat/question-chip";
 import { QuestionList } from "@/components/chat/question-link";
-import { AI_NOTE, PROFILE_PHOTO, StartView } from "@/components/chat/start-view";
+import { CHAT_NOTE, PROFILE_PHOTO, StartView } from "@/components/chat/start-view";
 import { playAgain, suggestQuestions, useAnswer } from "@/components/chat/use-answer";
 import { BackBar } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,9 @@ import { cn } from "@/lib/utils";
 /** Asking the same thing again now can help. */
 const CAN_RETRY = new Set<string>(["busy", "unavailable"] satisfies ChatError[]);
 
-const ERRORS: Record<ChatError, string> = {
+const ERRORS: Record<ChatError | "no_match", string> = {
+  no_match:
+    "I don't have an answer ready for that one. Try a question below, or message me and I'll answer myself.",
   busy: "That's a lot of questions at once. Please try again in a few minutes.",
   used_up:
     "This chat has reached its limit for today. The questions below still work, or you can message me.",
@@ -117,7 +119,7 @@ export function Chat({ quickAnswers }: { quickAnswers: QuickAnswer[] }) {
               onAsk={(next) => ask(next, "input")}
               className="chat-box"
             />
-            <p className="mt-2 text-center text-[12px] text-[#666666]">{AI_NOTE}</p>
+            <p className="mt-2 text-center text-[12px] text-[#666666]">{CHAT_NOTE}</p>
           </div>
         </div>
       </div>
@@ -133,7 +135,7 @@ interface AnswerViewProps {
 
 function AnswerView({ question, quickAnswers, onAsk }: AnswerViewProps) {
   const { answer, retry } = useAnswer(question, quickAnswers);
-  const { text, cards, status } = answer;
+  const { text, cards, status, closest } = answer;
   const isWriting = status === "writing";
   const suggestions = isWriting ? [] : suggestQuestions(answer, quickAnswers);
 
@@ -151,6 +153,11 @@ function AnswerView({ question, quickAnswers, onAsk }: AnswerViewProps) {
       />
       <div className="min-w-0 flex-1">
         <div aria-live="polite" aria-busy={isWriting} className="sm:pt-2.5">
+          {closest && (
+            <p className="mb-2 text-[13px] leading-[1.5] text-[#666666]">
+              The closest answer I have: “{closest.question}”
+            </p>
+          )}
           {text && (
             <p className="whitespace-pre-line text-[17px] leading-[1.65] text-black [overflow-wrap:anywhere]">
               <FadingWords text={text} />

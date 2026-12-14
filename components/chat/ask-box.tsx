@@ -4,6 +4,8 @@ import { QUESTION_MAX } from "@/lib/chat/types";
 import { CHAT_PATH } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
+export const ASK_PLACEHOLDER = "Ask about my work or studies";
+
 interface AskBoxProps {
   onAsk?: (question: string) => void;
   inputRef?: Ref<HTMLInputElement>;
@@ -16,7 +18,7 @@ interface AskBoxProps {
 export function AskBox({
   onAsk,
   inputRef,
-  placeholder = "Ask me anything",
+  placeholder = ASK_PLACEHOLDER,
   onFocus,
   className,
 }: AskBoxProps) {

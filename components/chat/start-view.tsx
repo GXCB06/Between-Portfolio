@@ -9,12 +9,14 @@ import { CHIP, QuestionChip } from "@/components/chat/question-chip";
 import { QuestionList } from "@/components/chat/question-link";
 import { useTypedExamples } from "@/components/chat/use-typed-examples";
 import { BackBar } from "@/components/ui/back-link";
-import { QUESTION_KEEP_DAYS, type QuickAnswer } from "@/lib/chat/types";
+import { AI_ANSWERS, QUESTION_KEEP_DAYS, type QuickAnswer } from "@/lib/chat/types";
 import { CHAT_PATH } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
 export const PROFILE_PHOTO = "/assets/myself-photo/profile-photo.jpg";
-export const AI_NOTE = `This is an AI version of me. It can make mistakes. Questions may be saved for up to ${QUESTION_KEEP_DAYS} days.`;
+export const CHAT_NOTE = AI_ANSWERS
+  ? `This is an AI version of me. It can make mistakes. Questions may be saved for up to ${QUESTION_KEEP_DAYS} days.`
+  : "These answers were prepared from my portfolio. Your questions aren't sent to an AI.";
 
 /** The entrance plays once per visit, not again on the way back from an answer. */
 let hasEntered = false;
@@ -134,7 +136,7 @@ export function StartView({ quickAnswers, onAsk }: StartViewProps) {
         </ul>
 
         <p className="mt-6 text-center text-[13px] leading-[1.5] text-[#666666]">
-          {AI_NOTE}{" "}
+          {CHAT_NOTE}{" "}
           <Link href="/privacy" className="underline hover:text-black">
             Privacy
           </Link>

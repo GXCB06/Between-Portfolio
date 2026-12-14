@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { ASK_PLACEHOLDER } from "@/components/chat/ask-box";
 
-const PLACEHOLDER = "Ask me anything";
-/** All of these have ready-made answers, so trying one doesn't use up the AI's daily limit. */
+/** All of these have ready-made answers. */
 const EXAMPLES = ["What have you built?", "What's your role in a team?", "Have you written a book?"];
 
 /**
@@ -10,7 +10,7 @@ const EXAMPLES = ["What have you built?", "What's your role in a team?", "Have y
  */
 export function useTypedExamples(isOn: boolean) {
   const [isRunning, setIsRunning] = useState(isOn);
-  const [typed, setTyped] = useState(PLACEHOLDER);
+  const [typed, setTyped] = useState(ASK_PLACEHOLDER);
 
   useEffect(() => {
     if (!isRunning || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -40,5 +40,5 @@ export function useTypedExamples(isOn: boolean) {
     return () => window.clearTimeout(timer);
   }, [isRunning]);
 
-  return { placeholder: isRunning ? typed : PLACEHOLDER, stop: () => setIsRunning(false) };
+  return { placeholder: isRunning ? typed : ASK_PLACEHOLDER, stop: () => setIsRunning(false) };
 }

@@ -29,22 +29,14 @@ export function OpportunityCard({ item }: OpportunityCardProps) {
   return (
     <>
       <article
-        className="relative flex w-full shrink-0 cursor-pointer flex-col justify-between overflow-hidden rounded-[16px] bg-white p-4 shadow-[0_1px_20px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_4px_28px_rgba(0,0,0,0.14)] md:max-w-[325px]"
+        className="relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-[16px] bg-white p-4 shadow-[0_1px_20px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_4px_28px_rgba(0,0,0,0.14)] lg:min-w-0 lg:flex-1"
+        // For the mouse only: the arrow button below does the same for keyboards.
         onClick={() => setModalOpen(true)}
-        role="button"
-        tabIndex={0}
-        aria-label={`View ${item.title} infographic`}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setModalOpen(true);
-          }
-        }}
       >
         {/* Top row: icon column + text column */}
         <div className="flex gap-3">
           {/* Left: icon column */}
-          <div className="flex w-[80px] shrink-0 flex-col gap-2 sm:w-[100px]">
+          <div className="flex w-[100px] shrink-0 flex-col gap-2">
             {/* Large icon(s) */}
             <div className="flex gap-2">
               {item.largeIcons.map((icon) => (
@@ -95,7 +87,7 @@ export function OpportunityCard({ item }: OpportunityCardProps) {
                 aria-hidden="true"
               />
               <span
-                className="text-[11px] font-semibold leading-none tracking-wide"
+                className="text-[12px] font-semibold leading-none tracking-wide"
                 style={{ color: item.statusText }}
               >
                 {item.status}
@@ -109,14 +101,14 @@ export function OpportunityCard({ item }: OpportunityCardProps) {
 
             {/* Tagline */}
             <p
-              className="text-[12px] font-semibold leading-[1.3]"
+              className="text-[13px] font-semibold leading-[1.3]"
               style={{ color: item.taglineColor }}
             >
               {item.tagline}
             </p>
 
             {/* Description */}
-            <p className="text-[12px] font-medium leading-[1.5] text-[#5A5959]">
+            <p className="text-[13px] font-medium leading-[1.5] text-[#5A5959]">
               {item.description}
             </p>
           </div>
@@ -129,7 +121,7 @@ export function OpportunityCard({ item }: OpportunityCardProps) {
             {item.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium leading-none"
+                className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-medium leading-none"
                 style={{
                   backgroundColor: item.tagBg,
                   color: item.tagText,

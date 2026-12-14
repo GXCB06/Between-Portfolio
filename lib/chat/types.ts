@@ -1,3 +1,11 @@
+/**
+ * Whether typed questions go to Gemini. Off, because Google doesn't allow Gemini on sites
+ * that people under 18 are likely to visit, and this one speaks to high school students.
+ * While it is off, a typed question gets the closest prepared answer, found in the browser.
+ * https://ai.google.dev/gemini-api/terms
+ */
+export const AI_ANSWERS: boolean = false;
+
 /** A portfolio page shown under an answer; opens that page in the reader. */
 export interface PageCard {
   href: string;

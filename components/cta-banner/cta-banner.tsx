@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 import { FadeIn } from "@/components/motion/fade-in";
 import {
   CONTACT_URL,
+  CTA_SECTION_ID,
   EXTERNAL_LINK_PROPS,
   PORTFOLIO_SHELF_PATH,
 } from "@/lib/links";
 
 export function CtaBanner() {
   return (
-    <section aria-labelledby="cta-heading" className="bg-white px-4 py-12 md:py-16">
+    <section id={CTA_SECTION_ID} aria-labelledby="cta-heading" className="bg-white px-4 py-12 md:py-16">
       <FadeIn className="mx-auto max-w-[1015px]">
         <motion.div
           className="flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[26px] bg-black px-6 py-8 md:flex-row md:items-center md:px-[55px] md:py-[27px]"

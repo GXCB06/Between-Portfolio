@@ -81,7 +81,7 @@ export function ProjectGallery({ categories }: ProjectGalleryProps) {
                 "whitespace-nowrap rounded-[21px] px-3 py-2 text-[12px] font-semibold transition-all duration-300 sm:px-4",
                 currentCategory.key === category.key
                   ? "bg-white text-[#494949] shadow-sm"
-                  : "text-[#767676] hover:text-[#444444]"
+                  : "text-[#5F5F5F] hover:text-[#333333]"
               )}
             >
               {category.label}

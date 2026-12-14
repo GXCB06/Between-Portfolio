@@ -35,7 +35,7 @@ export function About() {
             >
               {author.name}
             </h2>
-            <p className="mt-2 w-full text-[20px] font-medium leading-[21px] text-[#FC0E82]">
+            <p className="mt-2 w-full text-[20px] font-medium leading-[21px] text-[#D4006A]">
               {author.role}
             </p>
 
@@ -48,7 +48,7 @@ export function About() {
                   height={35}
                   className="h-[35px] w-[67px] shrink-0 rounded-[19.5px] object-cover"
                 />
-                <span className="whitespace-nowrap text-[12px] font-bold leading-[21px] text-[#FD1587]">
+                <span className="whitespace-nowrap text-[12px] font-bold leading-[21px] text-[#D4006A]">
                   {author.university}
                 </span>
               </div>
@@ -121,7 +121,7 @@ export function About() {
                     <span className="text-[28px] font-bold leading-none tracking-[-0.02em] text-black sm:text-[32px]">
                       {stat.value}
                     </span>
-                    <span className="text-[12px] font-medium capitalize text-[#8C8C8C]">
+                    <span className="text-[12px] font-medium capitalize text-[#6B6B6B]">
                       {stat.label}
                     </span>
                   </div>

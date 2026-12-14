@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/react";
+import { Analytics } from "@/components/analytics";
 import { SITE_CONFIG } from "@/lib/constants";
+import { SHARE_IMAGE } from "@/lib/metadata";
 
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
 });
-
-const OG_IMAGE_URL = `${SITE_CONFIG.url}/assets/homepage-portfolio-example/1.png`;
 
 export const metadata: Metadata = {
   title: SITE_CONFIG.title,
@@ -27,29 +26,10 @@ export const metadata: Metadata = {
     siteName: SITE_CONFIG.name,
     type: "website",
     locale: "en_US",
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 900,
-        height: 1200,
-        alt: "Between Portfolio — Chawankorn Bouraphan",
-      },
-    ],
+    images: [SHARE_IMAGE],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_CONFIG.title,
-    description: SITE_CONFIG.description,
-    // Explicitly set twitter:image (previously missing from metadata object)
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 900,
-        height: 1200,
-        alt: "Between Portfolio — Chawankorn Bouraphan",
-      },
-    ],
-  },
+  // The rest comes from each page's openGraph; set here, every page would show the homepage's.
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

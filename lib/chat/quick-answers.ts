@@ -1,5 +1,5 @@
 import "server-only";
-import type { AnswerCards, QuickAnswer } from "@/lib/chat/types";
+import { AI_ANSWERS, type AnswerCards, type QuickAnswer } from "@/lib/chat/types";
 import { pageHref, type Portfolio } from "@/lib/portfolio-types";
 
 /**
@@ -180,5 +180,27 @@ export function getQuickAnswers(portfolios: Portfolio[]): QuickAnswer[] {
         contact,
       },
     })
+  );
+}
+
+/**
+ * What "Ask about this page" asks, by page id. Without the AI, only pages that belong to a
+ * prepared answer have a question.
+ */
+export function getPageQuestions(portfolio: Portfolio): Record<string, string> {
+  if (AI_ANSWERS) {
+    return Object.fromEntries(
+      portfolio.pages.map(({ id, title }, index) => [
+        id,
+        `Tell me about "${title}" (page ${index + 1} of ${portfolio.title})`,
+      ])
+    );
+  }
+  // The most specific questions come last in the list, so they replace the general ones.
+  const ids = new Set(portfolio.pages.map(({ id }) => id));
+  return Object.fromEntries(
+    QUICK_ANSWERS.flatMap(({ pages = [], question }) =>
+      pages.filter((id) => ids.has(id)).map((id) => [id, question])
+    )
   );
 }

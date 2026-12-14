@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { BackLink } from "@/components/ui/back-link";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of use",
+  description: "The terms for using the Between portfolio website.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
-    <main className="mx-auto max-w-[720px] px-4 py-20 md:py-28">
+    <main id="main-content" className="mx-auto max-w-[720px] px-4 py-20 md:py-28">
       <h1 className="text-[36px] font-bold leading-[1.1] tracking-[-0.02em] text-black md:text-[48px]">
         Terms of Use
       </h1>

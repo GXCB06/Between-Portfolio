@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-white px-4 text-center">
+    <main id="main-content" className="flex min-h-screen flex-col items-center justify-center bg-white px-4 text-center">
       <div className="flex flex-col items-center gap-6">
         {/* Large 404 number */}
         <p className="text-[120px] font-bold leading-none tracking-[-0.04em] text-black md:text-[160px]">

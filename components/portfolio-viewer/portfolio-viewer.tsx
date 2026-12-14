@@ -46,8 +46,8 @@ interface PortfolioViewerProps {
   path: string;
   /** A fixed way out. Left out, Back returns to where the visitor came from. */
   back?: Place;
-  /** Offers to ask the chat about a page. Off for drafts, which the chat does not know. */
-  canAsk?: boolean;
+  /** Questions the chat can answer about the pages, by page id. Drafts have none. */
+  questions?: Record<string, string>;
 }
 
 export function PortfolioViewer({
@@ -55,7 +55,7 @@ export function PortfolioViewer({
   initialPage,
   path,
   back,
-  canAsk = false,
+  questions = {},
 }: PortfolioViewerProps) {
   const { title, pages } = portfolio;
   const count = pages.length;
@@ -74,6 +74,7 @@ export function PortfolioViewer({
 
   const current = pages[page - 1];
   const links = current.links ?? [];
+  const question = questions[current.id];
   const isZoomed = zoomPoint !== null;
 
   const scrollToPage = useCallback((target: number, behavior: ScrollBehavior) => {
@@ -364,7 +365,7 @@ export function PortfolioViewer({
               </button>
             </div>
 
-            {(canAsk || links.length > 0) && (
+            {(question || links.length > 0) && (
               <div className="flex w-full flex-wrap gap-2 md:w-auto">
                 {links.map((link) => (
                   <a
@@ -378,9 +379,9 @@ export function PortfolioViewer({
                     <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 ))}
-                {canAsk && (
+                {question && (
                   <Link
-                    href={chatHref(`Tell me about "${current.title}" (page ${page} of ${title})`)}
+                    href={chatHref(question)}
                     className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D1D1D1] bg-white px-4 text-[13px] font-semibold text-black hover:bg-[#F5F5F5]"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
