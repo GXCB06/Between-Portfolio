@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { QUESTION_KEEP_DAYS } from "@/lib/chat/types";
 
 export default function PrivacyPage() {
@@ -41,7 +41,10 @@ export default function PrivacyPage() {
             also use them to improve its products, and people at Google may read
             them. Your IP address is kept in memory for a short time to limit
             how many questions one visitor can send. Please don&apos;t type
-            private information. See the{" "}
+            private information. If you are in the European Economic Area, the
+            United Kingdom or Switzerland, which this site tells from your IP
+            address, typed questions are not sent to Gemini or saved. See
+            the{" "}
             <a
               href="https://ai.google.dev/gemini-api/terms"
               target="_blank"
@@ -109,12 +112,7 @@ export default function PrivacyPage() {
       </div>
 
       <div className="mt-12">
-        <Link
-          href="/"
-          className="text-[14px] font-semibold text-black underline-offset-2 hover:underline"
-        >
-          ← Back to home
-        </Link>
+        <BackLink />
       </div>
     </main>
   );

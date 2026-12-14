@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackBar } from "@/components/ui/back-link";
 import { SITE_CONFIG } from "@/lib/constants";
 import { pageHref } from "@/lib/portfolio-types";
 import { getPortfolios } from "@/lib/portfolios";
@@ -35,13 +35,7 @@ export default async function PortfolioShelfPage() {
       id="main-content"
       className="mx-auto min-h-screen max-w-[1093px] px-5 pb-20 pt-6 sm:px-8 md:pt-10"
     >
-      <Link
-        href="/"
-        className="-ml-2 inline-flex h-11 items-center gap-2 rounded-full px-2 text-[14px] font-semibold text-black hover:opacity-70"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Home
-      </Link>
+      <BackBar />
 
       <h1 className="mt-6 text-[36px] font-bold leading-[1.1] tracking-[-0.02em] text-black md:mt-10 md:text-[56px]">
         All portfolios

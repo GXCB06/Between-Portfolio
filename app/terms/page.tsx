@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 
 export default function TermsPage() {
   return (
@@ -73,12 +73,7 @@ export default function TermsPage() {
       </div>
 
       <div className="mt-12">
-        <Link
-          href="/"
-          className="text-[14px] font-semibold text-black underline-offset-2 hover:underline"
-        >
-          ← Back to home
-        </Link>
+        <BackLink />
       </div>
     </main>
   );

@@ -1,20 +1,28 @@
 "use client";
 
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AskBox } from "@/components/chat/ask-box";
-import { QuestionLink } from "@/components/chat/question-link";
+import { CHIP, QuestionChip } from "@/components/chat/question-chip";
+import { QuestionList } from "@/components/chat/question-link";
+import { BackBar } from "@/components/ui/back-link";
 import { QUESTION_KEEP_DAYS, type QuickAnswer } from "@/lib/chat/types";
-import { OPPORTUNITIES } from "@/lib/constants";
+import { CHAT_PATH } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
 export const PROFILE_PHOTO = "/assets/myself-photo/profile-photo.jpg";
 export const AI_NOTE = `This is an AI version of me. It can make mistakes. Questions may be saved for up to ${QUESTION_KEEP_DAYS} days.`;
 
-const ORDER = ["projects", "about", "journey", "skills", "awards", "looking-for", "contact"];
-const WIDE = "projects";
-const FAN = ["left-[8%] -rotate-6", "left-[36%] z-10 -translate-y-3", "left-[64%] rotate-6"];
+/**
+ * Whether the page has already made its entrance. The static page plays it before this
+ * code runs, and it shouldn't play again on the way back from an answer.
+ */
+let hasEntered = typeof window !== "undefined" && window.location.pathname === CHAT_PATH;
+
+/** Kept while the visitor looks around, so Back finds the list as they left it. */
+let wasMoreOpen = false;
 
 interface StartViewProps {
   quickAnswers: QuickAnswer[];
@@ -22,113 +30,119 @@ interface StartViewProps {
 }
 
 export function StartView({ quickAnswers, onAsk }: StartViewProps) {
-  const cards = ORDER.flatMap((key) => quickAnswers.find((answer) => answer.key === key) ?? []);
+  const [isEntering] = useState(() => !onAsk || !hasEntered);
+  const [isMoreOpen, setIsMoreOpen] = useState(() => wasMoreOpen);
+  const moreRef = useRef<HTMLElement>(null);
+  const moreId = useId();
+
+  const main = quickAnswers.filter(({ label }) => label);
+  const topics = [...new Set(quickAnswers.flatMap(({ topic }) => topic ?? []))];
+
+  useEffect(() => {
+    hasEntered = true;
+  }, []);
+
+  const toggleMore = () => {
+    wasMoreOpen = !isMoreOpen;
+    setIsMoreOpen(wasMoreOpen);
+    if (!wasMoreOpen) return;
+    requestAnimationFrame(() => {
+      const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      moreRef.current?.scrollIntoView({
+        behavior: isCalm ? "instant" : "smooth",
+        block: "nearest",
+      });
+    });
+  };
+
+  /** Parts of the page come in one after the other. */
+  const enter = (step: number) =>
+    isEntering ? { className: "chat-enter", style: { animationDelay: `${step * 60}ms` } } : {};
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto min-h-dvh max-w-[960px] px-5 pb-16 pt-6 sm:px-8 md:pt-10"
-    >
-      <Link
-        href="/"
-        className="-ml-2 inline-flex h-11 items-center gap-2 rounded-full px-2 text-[14px] font-semibold text-black hover:opacity-70"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Home
-      </Link>
+    <div className="min-h-dvh">
+      <header className="mx-auto max-w-[960px] px-5 pt-6 sm:px-8 md:pt-10">
+        <BackBar />
+      </header>
 
-      <div className="mx-auto mt-6 flex max-w-[600px] flex-col items-center text-center">
-        <Image
-          src={PROFILE_PHOTO}
-          alt="Chawankorn Bouraphan"
-          width={96}
-          height={96}
-          className="h-24 w-24 rounded-full object-cover object-top ring-1 ring-black/10"
-          priority
-        />
-        <h1 className="mt-5 text-[36px] font-bold leading-[1.1] tracking-[-0.02em] text-black md:text-[56px]">
-          Hi, I&apos;m Garfield
-        </h1>
-        <p className="mt-3 text-[16px] leading-[1.6] text-[#494949]">
-          Ask about my projects, my studies or what I&apos;m looking for.
-        </p>
-        <AskBox onAsk={onAsk} className="mt-7 w-full" />
-        <p className="mt-3 text-[13px] text-[#666666]">
+      <main
+        id="main-content"
+        className="mx-auto max-w-[720px] px-5 pb-16 pt-[clamp(16px,9dvh,112px)] sm:px-8"
+      >
+        <div className="flex flex-col items-center text-center">
+          <div {...enter(0)}>
+            <Image
+              src={PROFILE_PHOTO}
+              alt="Chawankorn Bouraphan"
+              width={96}
+              height={96}
+              className="chat-avatar h-20 w-20 rounded-full object-cover object-top ring-1 ring-black/10 md:h-24 md:w-24"
+              priority
+            />
+          </div>
+          <div {...enter(1)}>
+            <h1 className="mt-5 text-[36px] font-bold leading-[1.1] tracking-[-0.02em] text-black md:text-[52px]">
+              Hi, I&apos;m Garfield
+            </h1>
+            <p className="mt-3 text-[16px] leading-[1.6] text-[#494949]">
+              Ask about my projects, my studies or what I&apos;m looking for.
+            </p>
+          </div>
+        </div>
+
+        <div {...enter(2)}>
+          <AskBox onAsk={onAsk} className="chat-box mt-7 w-full" />
+        </div>
+
+        <h2 className="sr-only">Common questions</h2>
+        <ul className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-2.5">
+          {main.map((answer, index) => (
+            <li key={answer.key} {...enter(3 + index)}>
+              <QuestionChip answer={answer} onAsk={onAsk} size="lg" />
+            </li>
+          ))}
+          <li {...enter(3 + main.length)}>
+            <button
+              type="button"
+              aria-expanded={isMoreOpen}
+              aria-controls={moreId}
+              onClick={toggleMore}
+              className={cn(CHIP, "h-12 w-full gap-2 rounded-[16px] px-5 text-[15px]")}
+            >
+              {isMoreOpen ? "Less" : "More"}
+              <ChevronDown
+                className={cn(
+                  "h-5 w-5 transition-transform duration-200",
+                  isMoreOpen && "rotate-180"
+                )}
+                aria-hidden="true"
+              />
+            </button>
+          </li>
+        </ul>
+
+        <p className="mt-6 text-center text-[13px] leading-[1.5] text-[#666666]">
           {AI_NOTE}{" "}
           <Link href="/privacy" className="underline hover:text-black">
             Privacy
           </Link>
         </p>
-      </div>
 
-      <h2 className="sr-only">Common questions</h2>
-      <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-        {cards.map((answer) => (
-          <li key={answer.key} className={cn(answer.key === WIDE && "col-span-2")}>
-            <QuestionLink
-              question={answer.question}
-              onAsk={onAsk}
-              className="group relative flex h-[190px] flex-col overflow-hidden rounded-[20px] bg-[#F5F5F5] p-4 transition-colors hover:bg-[#EDEDED] sm:p-5"
-            >
-              <span className="text-[16px] font-bold text-black">{answer.label}</span>
-              <span className="mt-1 text-[13px] leading-[1.4] text-[#575757]">
-                {answer.question}
-              </span>
-              <CardArt answer={answer} />
-            </QuestionLink>
-          </li>
-        ))}
-      </ul>
-    </main>
-  );
-}
-
-const PAGE =
-  "absolute aspect-[1414/2000] overflow-hidden rounded-[6px] bg-white shadow-[0_4px_16px_rgba(0,0,0,0.14)] transition-transform duration-300";
-
-function CardArt({ answer: { key, cards } }: { answer: QuickAnswer }) {
-  if (cards.lookingFor) {
-    return (
-      <span className="mt-auto flex flex-col items-start gap-1.5">
-        {OPPORTUNITIES.map(({ id, title, tagBg, tagText }) => (
-          <span
-            key={id}
-            className="rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none"
-            style={{ backgroundColor: tagBg, color: tagText }}
-          >
-            {title}
-          </span>
-        ))}
-      </span>
-    );
-  }
-
-  if (cards.pages.length === 0) {
-    return (
-      <span className="mt-auto flex h-11 w-11 items-center justify-center self-end rounded-full bg-black text-white transition-transform duration-300 group-hover:scale-105">
-        <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-      </span>
-    );
-  }
-
-  if (key === WIDE) {
-    return (
-      <span className="absolute inset-x-0 bottom-0 h-[92px]" aria-hidden="true">
-        {cards.pages.slice(0, FAN.length).map((page, index) => (
-          <span key={page.href} className={cn(PAGE, "top-0 w-[28%]", FAN[index])}>
-            <Image src={page.image} alt="" fill sizes="130px" className="object-cover" />
-          </span>
-        ))}
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className={cn(PAGE, "right-4 top-[98px] w-[54%] rotate-3 group-hover:-translate-y-1.5")}
-      aria-hidden="true"
-    >
-      <Image src={cards.pages[0].image} alt="" fill sizes="130px" className="object-cover" />
-    </span>
+        <section ref={moreRef} id={moreId} aria-label="More to ask" hidden={!isMoreOpen}>
+          <div className="chat-reveal grid gap-x-8 gap-y-8 pb-4 pt-10 sm:grid-cols-2">
+            {topics.map((topic) => (
+              <div key={topic}>
+                <h2 className="text-[13px] font-semibold text-[#666666]">{topic}</h2>
+                <QuestionList
+                  questions={quickAnswers.filter((answer) => answer.topic === topic)}
+                  onAsk={onAsk}
+                  className="mt-1"
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

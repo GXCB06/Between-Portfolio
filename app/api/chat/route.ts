@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { takeQuestion } from "@/lib/chat/limits";
 import { saveQuestion } from "@/lib/chat/question-log";
+import { needsPaidPlan } from "@/lib/chat/regions";
 import { ANSWER_SCHEMA, buildKnowledge, readAnswer, readCards } from "@/lib/chat/prompt";
 import {
   ANSWER_MAX,
@@ -55,11 +56,13 @@ export async function POST(request: Request) {
   const body = requestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return refuse(400, "declined");
   if (!process.env.GEMINI_API_KEY) return refuse(503, "unavailable");
+  if (needsPaidPlan(request.headers.get("x-vercel-ip-country"))) return refuse(403, "region");
 
   const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   let knowledge: ReturnType<typeof buildKnowledge>;
   try {
-    if (!(await takeQuestion(visitor))) return refuse(429, "busy");
+    const limit = await takeQuestion(visitor);
+    if (limit) return refuse(429, limit);
     knowledge = buildKnowledge(await getPortfoliosWithNotes());
   } catch (error) {
     console.error("Chat could not start", error);
@@ -122,14 +125,18 @@ class StreamError extends Error {
 function toChatError(error: unknown): ChatError {
   if (error instanceof StreamError) {
     if (BLOCKED.has(error.code)) return "declined";
-    return OVER_LIMIT.has(error.code) ? "busy" : "unavailable";
+    return OVER_LIMIT.has(error.code) ? toLimit(error.message) : "unavailable";
   }
   // The package doesn't export the class it throws for a failed request.
-  const { status, body } = error as { status?: unknown; body?: unknown };
-  if (status === 429) return "busy";
+  const { status, body, message } = error as Record<string, unknown>;
+  if (status === 429) return toLimit(`${message} ${body}`);
   const code = typeof body === "string" ? /"code":\s*"(\w+)"/.exec(body)?.[1] : undefined;
   return code && BLOCKED.has(code) ? "declined" : "unavailable";
 }
+
+/** quota_exceeded is the daily limit. The message can say so too: "20 requests per day". */
+const toLimit = (details: string): ChatError =>
+  /quota_exceeded|per day/i.test(details) ? "used_up" : "busy";
 
 async function answer(
   prompt: string,
@@ -150,7 +157,8 @@ async function answer(
       store: false,
       stream: true,
     },
-    { signal, maxRetries: 1, timeout: 45_000 }
+    // Trying again after a limit only keeps the visitor waiting.
+    { signal, maxRetries: 1, retry_codes: ["5XX"], timeout: 45_000 }
   );
 
   let json = "";

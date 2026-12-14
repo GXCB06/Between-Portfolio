@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  LayoutGrid,
   Maximize,
   MessageCircle,
   Minimize,
@@ -22,6 +23,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { ZoomedPage, type ZoomPoint } from "@/components/portfolio-viewer/zoomed-page";
+import { BackLink, useCameFrom, type Place } from "@/components/ui/back-link";
 import { chatHref, EXTERNAL_LINK_PROPS, PORTFOLIO_SHELF_PATH } from "@/lib/links";
 import { pageAlt, parsePage, type Portfolio } from "@/lib/portfolio-types";
 import { cn } from "@/lib/utils";
@@ -32,12 +34,18 @@ const PRELOAD_RANGE = 2;
 const ICON_BUTTON =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black transition-colors hover:bg-black/5 disabled:pointer-events-none disabled:opacity-30";
 
+const SHELF: Place = { href: PORTFOLIO_SHELF_PATH, label: "All portfolios" };
+const BACK =
+  "flex h-11 shrink-0 items-center gap-2 rounded-full px-3 text-[14px] font-semibold text-black hover:bg-black/5";
+const BACK_LABEL = "sr-only sm:not-sr-only";
+
 interface PortfolioViewerProps {
   portfolio: Portfolio;
   initialPage: number;
   /** Where the viewer lives; the page number is added to it as ?page=N. */
   path: string;
-  back?: { href: string; label: string };
+  /** A fixed way out. Left out, Back returns to where the visitor came from. */
+  back?: Place;
   /** Offers to ask the chat about a page. Off for drafts, which the chat does not know. */
   canAsk?: boolean;
 }
@@ -46,12 +54,13 @@ export function PortfolioViewer({
   portfolio,
   initialPage,
   path,
-  back = { href: PORTFOLIO_SHELF_PATH, label: "All portfolios" },
+  back,
   canAsk = false,
 }: PortfolioViewerProps) {
   const { title, pages } = portfolio;
   const count = pages.length;
 
+  const cameFrom = useCameFrom();
   const [page, setPage] = useState(initialPage);
   const [zoomPoint, setZoomPoint] = useState<ZoomPoint | null>(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
@@ -189,16 +198,27 @@ export function PortfolioViewer({
   return (
     <div ref={rootRef} className="flex h-dvh flex-col overflow-hidden bg-[#F2F2F2]">
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-black/5 bg-white px-2 sm:px-4">
-        <Link
-          href={back.href}
-          className="flex h-11 items-center gap-2 rounded-full px-3 text-[14px] font-semibold text-black hover:bg-black/5"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">{back.label}</span>
-        </Link>
+        {back ? (
+          <Link href={back.href} className={BACK}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className={BACK_LABEL}>{back.label}</span>
+          </Link>
+        ) : (
+          <BackLink fallback={SHELF} className={BACK} labelClassName={BACK_LABEL} />
+        )}
         <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-black sm:text-center">
           {title}
         </h1>
+        {!back && cameFrom && cameFrom !== SHELF.label && (
+          <Link
+            href={SHELF.href}
+            className={ICON_BUTTON}
+            aria-label={SHELF.label}
+            title={SHELF.label}
+          >
+            <LayoutGrid className="h-5 w-5" />
+          </Link>
+        )}
         <button
           type="button"
           className={ICON_BUTTON}

@@ -19,6 +19,11 @@ export const ANSWER_SCHEMA = {
       description:
         'Refs of the pages the answer talks about, most relevant first. Example: "cu109-sem-1/4". Empty if none.',
     },
+    skills: {
+      type: "boolean",
+      description:
+        "Show the logos of all his tools and languages, when the answer is about his skills or what he works with.",
+    },
     contact: {
       type: "boolean",
       description: "Show a button to the contact page, when the visitor should get in touch.",
@@ -34,11 +39,12 @@ export const ANSWER_SCHEMA = {
         "True when the question is about him or his work but the facts given to you don't answer it, so he can add them. False for private, off-topic or fully answered questions.",
     },
   },
-  required: ["answer", "pages", "contact", "looking_for", "missing_info"],
+  required: ["answer", "pages", "skills", "contact", "looking_for", "missing_info"],
 };
 
 const cardsSchema = z.object({
   pages: z.array(z.string()).catch([]),
+  skills: z.boolean().catch(false),
   contact: z.boolean().catch(false),
   looking_for: z.boolean().catch(false),
   missing_info: z.boolean().catch(false),
@@ -56,12 +62,13 @@ export function readCards(
   json: string,
   cardsByRef: Map<string, PageCard>
 ): { cards: AnswerCards; missingInfo: boolean } {
-  const { pages, contact, looking_for, missing_info } = cardsSchema.parse(JSON.parse(json));
+  const { pages, skills, contact, looking_for, missing_info } = cardsSchema.parse(JSON.parse(json));
   return {
     cards: {
       pages: [...new Set(pages)]
         .flatMap((ref) => cardsByRef.get(ref) ?? [])
         .slice(0, MAX_PAGE_CARDS),
+      skills,
       contact,
       lookingFor: looking_for,
     },

@@ -8,6 +8,8 @@ export interface PageCard {
 
 export interface AnswerCards {
   pages: PageCard[];
+  /** The logos of my tools and languages. */
+  skills: boolean;
   /** What I'm looking for: hackathon team, learners, internship. */
   lookingFor: boolean;
   contact: boolean;
@@ -15,14 +17,23 @@ export interface AnswerCards {
 
 export interface QuickAnswer {
   key: string;
-  label: string;
+  /** Short name on the big cards and the row above the input. */
+  label?: string;
+  /** Heading it is listed under in "More to ask". */
+  topic?: string;
   question: string;
   text: string;
+  /** Keys of the questions to suggest after this answer. */
+  next: string[];
   cards: AnswerCards;
 }
 
-/** busy: over a limit. unavailable: no key, or the AI can't be reached. declined: not answered. */
-export type ChatError = "busy" | "unavailable" | "declined";
+/**
+ * busy: too many questions in a short time. used_up: no questions left today.
+ * region: the AI can't be used in the visitor's country. unavailable: no key, or the AI
+ * can't be reached. declined: not answered.
+ */
+export type ChatError = "busy" | "used_up" | "region" | "unavailable" | "declined";
 
 /** The answer arrives as one of these per line. */
 export type ChatEvent =

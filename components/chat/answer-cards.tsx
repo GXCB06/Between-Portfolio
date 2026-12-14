@@ -2,14 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { SKILL_SETS } from "@/lib/chat/skills";
 import type { AnswerCards as Cards } from "@/lib/chat/types";
 import { OPPORTUNITIES } from "@/lib/constants";
 import { CONTACT_URL, EXTERNAL_LINK_PROPS, OPPORTUNITIES_SECTION_ID } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
-export function AnswerCards({ pages, lookingFor, contact }: Cards) {
+export function AnswerCards({ pages, skills, lookingFor, contact }: Cards) {
   return (
-    <div className="mt-8 space-y-8">
+    <div className="chat-reveal mt-8 space-y-8">
+      {skills && <SkillSets />}
       {pages.length > 0 && (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
           {pages.map((page) => (
@@ -55,6 +57,48 @@ export function AnswerCards({ pages, lookingFor, contact }: Cards) {
       )}
 
       {contact && <ContactButton />}
+    </div>
+  );
+}
+
+function SkillSets() {
+  const order = SKILL_SETS.flatMap(({ skills }) => skills);
+
+  return (
+    <div className="flex flex-wrap gap-x-8 gap-y-7">
+      {SKILL_SETS.map(({ title, skills }) => (
+        <section key={title}>
+          <h2 className="text-[13px] font-semibold text-[#666666]">{title}</h2>
+          <ul className="-ml-2 mt-3 flex flex-wrap gap-x-2 gap-y-4">
+            {skills.map((skill) => {
+              const { name, logo, level } = skill;
+              return (
+                <li
+                  key={name}
+                  className="chat-pop flex w-[76px] flex-col items-center text-center"
+                  style={{ animationDelay: `${order.indexOf(skill) * 40}ms` }}
+                >
+                  <span className="flex h-[60px] w-[60px] items-center justify-center rounded-[16px] bg-[#F5F5F5]">
+                    <Image
+                      src={logo}
+                      alt=""
+                      width={36}
+                      height={36}
+                      loading="eager"
+                      unoptimized
+                      className="h-9 w-9 object-contain"
+                    />
+                  </span>
+                  <span className="mt-2 text-[13px] font-medium leading-[1.3] text-black">
+                    {name}
+                  </span>
+                  {level && <span className="text-[12px] text-[#666666]">{level}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import type { ChatError } from "@/lib/chat/types";
 import { hasDatabase } from "@/lib/studio/db";
 import { countChatQuestion } from "@/lib/studio/store";
 
@@ -13,19 +14,19 @@ const VISITOR_WINDOW_MS = 10 * 60_000;
 const visitors = new Map<string, number[]>();
 let today = { day: "", count: 0 };
 
-/** True when this question may be sent to the AI. Counts it. */
-export async function takeQuestion(visitor: string): Promise<boolean> {
+/** Counts this question. Returns the limit it goes over, or null when the AI may have it. */
+export async function takeQuestion(visitor: string): Promise<ChatError | null> {
   const now = Date.now();
   for (const [key, times] of visitors) {
     if (now - times[times.length - 1] > VISITOR_WINDOW_MS) visitors.delete(key);
   }
   const recent = (visitors.get(visitor) ?? []).filter((time) => now - time < VISITOR_WINDOW_MS);
-  if (recent.length >= VISITOR_MAX) return false;
+  if (recent.length >= VISITOR_MAX) return "busy";
   visitors.set(visitor, [...recent, now]);
 
-  if (hasDatabase()) return (await countChatQuestion()) <= DAILY_MAX;
+  if (hasDatabase()) return (await countChatQuestion()) <= DAILY_MAX ? null : "used_up";
 
   const day = new Date(now).toISOString().slice(0, 10);
   today = { day, count: today.day === day ? today.count + 1 : 1 };
-  return today.count <= DAILY_MAX;
+  return today.count <= DAILY_MAX ? null : "used_up";
 }

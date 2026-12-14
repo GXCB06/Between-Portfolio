@@ -18,6 +18,20 @@ const DESKTOP_QUERY = "(min-width: 768px)";
 /** A drag longer than this is a swipe, not a click on a card. */
 const CLICK_TOLERANCE = 6;
 
+/** Remembers which cards were in view when one was opened, so Back shows them again. */
+const POSITION_STORAGE_KEY = "between:gallery-position";
+
+/** How far along the loop `categoryKey` was, from 0 to 1. */
+function readPosition(categoryKey: string): number {
+  try {
+    const [key, position] = (sessionStorage.getItem(POSITION_STORAGE_KEY) ?? "").split("|");
+    return key === categoryKey ? Number(position) || 0 : 0;
+  } catch {
+    // Storage can be blocked; starting from the first card is fine.
+    return 0;
+  }
+}
+
 interface InfiniteGalleryProps {
   items: PortfolioItem[];
   categoryKey: string;
@@ -110,10 +124,10 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
     return () => query.removeEventListener("change", update);
   }, []);
 
-  // Reset position on category change
+  // Start from the first card, or from where the visitor left
   useEffect(() => {
     if (singleSetWidth > 0) {
-      x.set(-singleSetWidth);
+      x.set(-singleSetWidth * (1 + readPosition(categoryKey)));
     }
   }, [categoryKey, singleSetWidth, x]);
 
@@ -178,6 +192,13 @@ export function InfiniteGallery({ items, categoryKey }: InfiniteGalleryProps) {
         if (dragDistanceRef.current > CLICK_TOLERANCE) {
           event.preventDefault();
           event.stopPropagation();
+          return;
+        }
+        try {
+          const position = -normalizePosition(x.get()) / singleSetWidth - 1;
+          sessionStorage.setItem(POSITION_STORAGE_KEY, `${categoryKey}|${position}`);
+        } catch {
+          // Same as above: remembering the position is optional.
         }
       }}
     >
