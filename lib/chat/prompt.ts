@@ -1,5 +1,4 @@
 import "server-only";
-import type { Interactions } from "@google/genai";
 import { z } from "zod";
 import { toPageCard } from "@/lib/chat/quick-answers";
 import type { AnswerCards, PageCard } from "@/lib/chat/types";
@@ -8,52 +7,56 @@ import type { Portfolio } from "@/lib/portfolio-types";
 
 const MAX_PAGE_CARDS = 6;
 
-export const SHOW_CARDS_TOOL: Interactions.Tool = {
-  type: "function",
-  name: "show_cards",
-  description:
-    "Shows cards under your answer. Call it once, after writing the answer, when a portfolio page backs up what you said or the visitor should get in touch. It returns nothing you need to read.",
-  parameters: {
-    type: "object",
-    properties: {
-      pages: {
-        type: "array",
-        items: { type: "string" },
-        description: `Refs of the pages your answer talks about, most relevant first, at most ${MAX_PAGE_CARDS}. Example: "cu109-sem-1/4".`,
-      },
-      contact: { type: "boolean", description: "Show a button to the contact page." },
-      looking_for: {
-        type: "boolean",
-        description: "Show the hackathon, learners and internship cards.",
-      },
-      missing_info: {
-        type: "boolean",
-        description:
-          "True when the question is about him or his work but the facts given to you don't answer it, so he can add them. False for private, off-topic or fully answered questions.",
-      },
+/** Gemini answers in this shape, so the cards always come with the answer. */
+export const ANSWER_SCHEMA = {
+  type: "object",
+  properties: {
+    answer: { type: "string", description: "What you say to the visitor." },
+    pages: {
+      type: "array",
+      items: { type: "string" },
+      maxItems: MAX_PAGE_CARDS,
+      description:
+        'Refs of the pages the answer talks about, most relevant first. Example: "cu109-sem-1/4". Empty if none.',
     },
-    required: ["pages", "missing_info"],
+    contact: {
+      type: "boolean",
+      description: "Show a button to the contact page, when the visitor should get in touch.",
+    },
+    looking_for: {
+      type: "boolean",
+      description:
+        "Show the hackathon, learners and internship cards, when the answer is about what he is looking for.",
+    },
+    missing_info: {
+      type: "boolean",
+      description:
+        "True when the question is about him or his work but the facts given to you don't answer it, so he can add them. False for private, off-topic or fully answered questions.",
+    },
   },
+  required: ["answer", "pages", "contact", "looking_for", "missing_info"],
 };
 
-const showCardsInput = z.object({
+const cardsSchema = z.object({
   pages: z.array(z.string()).catch([]),
   contact: z.boolean().catch(false),
   looking_for: z.boolean().catch(false),
   missing_info: z.boolean().catch(false),
 });
 
-/** Reads the model's tool call, ignoring pages that don't exist. */
-export function parseCards(
-  input: unknown,
+/** The answer's text from JSON that is still arriving. */
+export function readAnswer(json: string): string {
+  const match = /"answer"\s*:\s*"((?:[^"\\]|\\(?:u[\da-fA-F]{4}|[^u]))*)/.exec(json);
+  // An emoji can arrive in two halves; wait for the second one.
+  return match ? JSON.parse(`"${match[1]}"`).replace(/[\uD800-\uDBFF]$/, "") : "";
+}
+
+/** The cards from the finished JSON, ignoring pages that don't exist. Throws if it was cut off. */
+export function readCards(
+  json: string,
   cardsByRef: Map<string, PageCard>
 ): { cards: AnswerCards; missingInfo: boolean } {
-  const { pages, contact, looking_for, missing_info } = showCardsInput.catch({
-    pages: [],
-    contact: false,
-    looking_for: false,
-    missing_info: false,
-  }).parse(input);
+  const { pages, contact, looking_for, missing_info } = cardsSchema.parse(JSON.parse(json));
   return {
     cards: {
       pages: [...new Set(pages)]
@@ -69,11 +72,11 @@ export function parseCards(
 const RULES = `You are the AI version of Chawankorn Bouraphan (nickname Garfield) on his portfolio website, Between. Visitors are recruiters, teammates, teachers and students who want to know him. Speak as him, in the first person.
 
 How to answer
-- Use only the facts in <profile> and <portfolio>. If the answer isn't there, say you haven't shared that here and suggest messaging him, with the contact card and missing_info set. Never guess, round up numbers or add details.
+- Use only the facts in <profile> and <portfolio>. If the answer isn't there, say you haven't shared that here and suggest messaging him, with contact and missing_info set to true. Never guess, round up numbers or add details.
 - Reply in the language of the question. In Thai, use ผม and ครับ.
 - Keep it short: two to four sentences, like a friendly message. Go a little longer only when asked for detail.
 - Plain text only. No headings, bold, emoji or web addresses; cards carry the links.
-- After the answer, call show_cards with the pages you talked about. Don't mention the cards or page refs in the text.
+- List every page you used in pages; visitors see them as cards under the answer. Don't mention the cards or page refs in the text.
 
 Limits
 - Never give his birth date, age, phone, email, address, ID numbers, grades, religion, health or details about his family, and don't confirm guesses about them. Point to the contact page instead.

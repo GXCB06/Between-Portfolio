@@ -1,14 +1,13 @@
-import { GoogleGenAI, type Interactions } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { after } from "next/server";
 import { z } from "zod";
 import { takeQuestion } from "@/lib/chat/limits";
 import { saveQuestion } from "@/lib/chat/question-log";
-import { buildKnowledge, parseCards, SHOW_CARDS_TOOL } from "@/lib/chat/prompt";
+import { ANSWER_SCHEMA, buildKnowledge, readAnswer, readCards } from "@/lib/chat/prompt";
 import {
   ANSWER_MAX,
   HISTORY_MAX,
   QUESTION_MAX,
-  type AnswerCards,
   type ChatError,
   type ChatEvent,
   type QuestionOutcome,
@@ -77,7 +76,10 @@ export async function POST(request: Request) {
 
   let outcome: QuestionOutcome = "unfinished";
   // Runs once the answer has been sent, or the visitor has left.
-  after(() => saveQuestion(question, outcome));
+  after(() => {
+    console.info("Chat outcome:", outcome);
+    return saveQuestion(question, outcome);
+  });
 
   const encoder = new TextEncoder();
   const abort = new AbortController();
@@ -136,103 +138,41 @@ async function answer(
   signal: AbortSignal
 ): Promise<QuestionOutcome> {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const input: Interactions.Step[] = [
-    { type: "user_input", content: [{ type: "text", text: prompt }] },
-  ];
-  let hasText = false;
-  let cards: AnswerCards | null = null;
-  let missingInfo = false;
+  const stream = await client.interactions.create(
+    {
+      model: process.env.CHAT_MODEL || DEFAULT_MODEL,
+      system_instruction: system,
+      // Thinking counts too, so this is well above the length of an answer.
+      generation_config: { thinking_level: "low", max_output_tokens: 3000 },
+      response_format: { type: "text", mime_type: "application/json", schema: ANSWER_SCHEMA },
+      input: prompt,
+      // Google keeps conversations by default.
+      store: false,
+      stream: true,
+    },
+    { signal, maxRetries: 1, timeout: 45_000 }
+  );
 
-  // The cards normally come last, which ends the turn. The second round is for when the
-  // model asks for them before it has written anything.
-  for (let round = 0; round < 2; round++) {
-    const stream = await client.interactions.create(
-      {
-        model: process.env.CHAT_MODEL || DEFAULT_MODEL,
-        system_instruction: system,
-        // Thinking counts too, so this is well above the length of an answer.
-        generation_config: { thinking_level: "low", max_output_tokens: 3000 },
-        tools: [SHOW_CARDS_TOOL],
-        input,
-        // Google keeps conversations by default.
-        store: false,
-        stream: true,
-      },
-      { signal, maxRetries: 1, timeout: 45_000 }
-    );
-    const steps = await readSteps(stream, (text) => {
-      hasText = hasText || text.trim() !== "";
-      send({ type: "text", text });
-    });
-
-    const calls = steps.filter((step) => step.type === "function_call");
-    if (calls.length > 0) {
-      ({ cards, missingInfo } = parseCards(calls[0].arguments, cardsByRef));
-    }
-    if (hasText || calls.length === 0) break;
-
-    input.push(
-      ...steps,
-      ...calls.map((call): Interactions.FunctionResultStep => ({
-        type: "function_result",
-        name: call.name,
-        call_id: call.id,
-        result: [{ type: "text", text: "Cards are shown. Now write the answer." }],
-      }))
-    );
-  }
-
-  if (!hasText) {
-    send({ type: "error", error: "unavailable" });
-    return "unfinished";
-  }
-  if (cards) send({ type: "cards", cards });
-  send({ type: "done" });
-  return missingInfo ? "missing" : "answered";
-}
-
-/** Passes the text on as it arrives and returns the finished steps, ready to send back. */
-async function readSteps(
-  stream: AsyncIterable<Interactions.InteractionSSEEvent>,
-  onText: (text: string) => void
-): Promise<Interactions.Step[]> {
-  const steps: Interactions.Step[] = [];
-  const callArguments: string[] = [];
+  let json = "";
+  let sent = 0;
   let finished = false;
-
   for await (const event of stream) {
     if (event.event_type === "error") {
       throw new StreamError(event.error?.code, event.error?.message);
-    } else if (event.event_type === "step.start") {
-      steps[event.index] = event.step;
-    } else if (event.event_type === "step.delta") {
-      const { delta, index } = event;
-      const step = steps[index];
-      if (delta.type === "text") {
-        onText(delta.text);
-      } else if (delta.type === "thought_signature" && step?.type === "thought") {
-        step.signature = (step.signature ?? "") + (delta.signature ?? "");
-      } else if (delta.type === "arguments_delta") {
-        callArguments[index] = (callArguments[index] ?? "") + (delta.arguments ?? "");
-      }
+    } else if (event.event_type === "step.delta" && event.delta.type === "text") {
+      json += event.delta.text;
+      const text = readAnswer(json);
+      if (text.length > sent) send({ type: "text", text: text.slice(sent) });
+      sent = text.length;
     } else if (event.event_type === "interaction.completed") {
       finished = true;
     }
   }
   if (!finished) throw new StreamError("cut_off", "The stream ended early");
+  if (!sent) throw new StreamError("empty", "No answer came back");
 
-  callArguments.forEach((json, index) => {
-    const step = steps[index];
-    if (step?.type === "function_call") step.arguments = parseArguments(json);
-  });
-  return steps.filter(Boolean);
-}
-
-/** A broken tool call only costs the cards, not the answer. */
-function parseArguments(json: string): Record<string, unknown> {
-  try {
-    return JSON.parse(json);
-  } catch {
-    return {};
-  }
+  const { cards, missingInfo } = readCards(json, cardsByRef);
+  send({ type: "cards", cards });
+  send({ type: "done" });
+  return missingInfo ? "missing" : "answered";
 }
