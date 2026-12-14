@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { AnswerCards, ContactButton } from "@/components/chat/answer-cards";
@@ -82,20 +82,21 @@ export function Chat({ quickAnswers }: { quickAnswers: QuickAnswer[] }) {
       </header>
 
       <main id="main-content" className="mx-auto w-full max-w-[720px] flex-1 px-5 pb-10 pt-4 sm:px-8">
-        <h1
-          key={question}
-          ref={headingRef}
-          tabIndex={-1}
-          className="chat-bubble ml-auto w-fit max-w-[85%] rounded-[22px] rounded-br-[6px] bg-black px-5 py-3 text-[16px] font-medium leading-[1.45] text-white outline-none! [overflow-wrap:anywhere]"
-        >
-          {question}
-        </h1>
-        <AnswerView
-          key={question}
-          question={question}
-          quickAnswers={quickAnswers}
-          onAsk={(next) => ask(next, "question")}
-        />
+        {/* One key for both: as siblings with the same key, old questions stayed on the page. */}
+        <Fragment key={question}>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="chat-bubble ml-auto w-fit max-w-[85%] rounded-[22px] rounded-br-[6px] bg-black px-5 py-3 text-[16px] font-medium leading-[1.45] text-white outline-none! [overflow-wrap:anywhere]"
+          >
+            {question}
+          </h1>
+          <AnswerView
+            question={question}
+            quickAnswers={quickAnswers}
+            onAsk={(next) => ask(next, "question")}
+          />
+        </Fragment>
       </main>
 
       <div className="sticky bottom-0 z-10 bg-white before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-white before:to-transparent pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
